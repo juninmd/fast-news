@@ -14,7 +14,7 @@
 		--panel: #ffffff;
 		--strong: #0e1420;
 		--muted: #5a667a;
-		--faint: #8d97a8;
+		--faint: #5f6b80;
 		--ink: rgba(14, 20, 32, 0.12);
 		--bg-primary: var(--canvas);
 		--bg-secondary: var(--panel);
@@ -52,7 +52,7 @@
 		--panel: #111622;
 		--strong: #e8edf7;
 		--muted: #8b97ae;
-		--faint: #5d6880;
+		--faint: #7d89a2;
 		--ink: rgba(232, 237, 247, 0.1);
 		--bg-primary: var(--canvas);
 		--bg-secondary: var(--panel);
@@ -87,6 +87,35 @@
 	:focus-visible {
 		outline: 2px solid var(--accent-primary);
 		outline-offset: 2px;
+	}
+
+	/* WCAG 2.4.1: first tab stop jumps past the navigation. */
+	.skip-link {
+		position: fixed;
+		top: 8px;
+		left: 8px;
+		z-index: 1000;
+		padding: 8px 14px;
+		border-radius: 8px;
+		background: var(--accent-primary);
+		color: #fff;
+		font-weight: 600;
+		transform: translateY(-200%);
+	}
+	.skip-link:focus {
+		transform: none;
+	}
+
+	/* WCAG 2.3.3: honour the OS setting everywhere, not only in Pulso. */
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			animation-duration: 0.01ms !important;
+			animation-iteration-count: 1 !important;
+			transition-duration: 0.01ms !important;
+			scroll-behavior: auto !important;
+		}
 	}
 }
 
