@@ -8,8 +8,10 @@ import "./index.css";
 import "@juninmd/sonido/styles.css";
 import { installNativeFetch } from "./apiBase";
 import Root from "./Root";
+import { registerServiceWorker } from "./registerSW";
 
 installNativeFetch();
+registerServiceWorker();
 
 createRoot(document.getElementById("root")).render(
 	<StrictMode>
