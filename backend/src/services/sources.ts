@@ -1096,11 +1096,6 @@ export const FEED_SOURCES = [
 		company: "CrowdStrike",
 	},
 	{
-		url: "https://www.darkreading.com/rss.xml",
-		category: "Segurança",
-		company: "Dark Reading",
-	},
-	{
 		url: "https://krebsonsecurity.com/feed/",
 		category: "Segurança",
 		company: "Krebs on Security",
