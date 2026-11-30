@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	composeTopStories,
+	leadScore,
 	type MemberRow,
 	type StoryRow,
 	toExcerpt,
@@ -96,5 +97,30 @@ describe("toExcerpt", () => {
 		const cut = toExcerpt("palavra ".repeat(60), 50);
 		expect(cut.endsWith("…")).toBe(true);
 		expect(cut.length).toBeLessThanOrEqual(51);
+	});
+});
+
+describe("leadScore", () => {
+	it("prefers an illustrated article and demotes likely fake news", () => {
+		const plain = member({ importance_score: 6 });
+		const pic = member({
+			importance_score: 6,
+			image_url: "https://x.com/i.jpg",
+		});
+		const fake = member({ importance_score: 8, fake_news_score: 0.8 });
+		expect(leadScore(pic)).toBeGreaterThan(leadScore(plain));
+		expect(leadScore(fake)).toBeLessThan(leadScore(plain));
+	});
+
+	it("picks the lead by quality, not importance alone", () => {
+		const out = composeTopStories(
+			[story("s1")],
+			[
+				member({ id: "a1", importance_score: 9, fake_news_score: 0.9 }),
+				member({ id: "a2", source: "BBC", importance_score: 7 }),
+			],
+			NOW,
+		);
+		expect(out[0]?.id).toBe("a2");
 	});
 });

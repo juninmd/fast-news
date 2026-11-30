@@ -76,6 +76,19 @@ export function uniqueSources(members: MemberRow[]): StorySource[] {
 }
 
 /**
+ * Quality of an article as the face of a story: importance first, then a
+ * picture, a longer summary, and a penalty for likely fake news or militancy.
+ */
+export function leadScore(m: MemberRow): number {
+	let score = m.importance_score ?? 0;
+	if (m.image_url) score += 1.5;
+	if ((m.summary?.length ?? 0) >= 80) score += 0.5;
+	if ((m.fake_news_score ?? 0) >= 0.6) score -= 3;
+	if (m.is_militant) score -= 1;
+	return score;
+}
+
+/**
  * Ranks story clusters by heat and shows each through its best article. The
  * cover image comes from any member, so a story is not imageless just because
  * its lead article's feed had no picture.
@@ -99,7 +112,7 @@ export function composeTopStories(
 			if (list.length === 0) return null;
 			const lead = [...list].sort(
 				(a, b) =>
-					(b.importance_score ?? 0) - (a.importance_score ?? 0) ||
+					leadScore(b) - leadScore(a) ||
 					Date.parse(b.published_at) - Date.parse(a.published_at),
 			)[0] as MemberRow;
 			const image =
