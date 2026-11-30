@@ -42,7 +42,20 @@ export function createApp(): express.Application {
 	// Serve static files from frontend build (optional — only when built)
 	const clientPath = path.join(__dirname, "../../client");
 	if (fs.existsSync(clientPath)) {
-		app.use(express.static(clientPath));
+		app.use(
+			express.static(clientPath, {
+				setHeaders(res, filePath) {
+					// O SW e o manifest precisam revalidar sempre; assets têm hash.
+					if (/[\\/](sw\.js|manifest\.webmanifest|index\.html)$/.test(filePath))
+						res.setHeader("Cache-Control", "no-cache");
+					else if (/[\\/]assets[\\/]/.test(filePath))
+						res.setHeader(
+							"Cache-Control",
+							"public, max-age=31536000, immutable",
+						);
+				},
+			}),
+		);
 		app.get("*", (req, res, next) => {
 			if (req.path.startsWith("/api/")) return next();
 			res.sendFile(path.join(clientPath, "index.html"));
