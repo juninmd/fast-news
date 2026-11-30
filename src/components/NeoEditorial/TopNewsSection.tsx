@@ -53,6 +53,9 @@ function Lead({
 				/>
 			</button>
 			<div className="flex min-w-0 flex-col">
+				<span className="mb-2 inline-flex w-fit items-center bg-accent-primary px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-bg-primary">
+					Destaque
+				</span>
 				<Meta article={article} />
 				<button type="button" onClick={onClick} className="text-left">
 					<h3 className="font-display text-2xl font-medium leading-tight text-text-primary transition-colors group-hover:text-accent-primary sm:text-3xl">
