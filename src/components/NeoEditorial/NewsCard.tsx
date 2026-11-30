@@ -163,7 +163,7 @@ export function NewsCard({
 					category={category}
 					video={!!videoUrl}
 					eager={featured}
-					className={`w-full !border-0 ${featured ? "aspect-[16/10]" : "aspect-[16/9]"}`}
+					className={`w-full !border-0 ${"aspect-[16/9]"}`}
 				/>
 			</button>
 
@@ -186,7 +186,9 @@ export function NewsCard({
 
 				<h3
 					className={`font-display leading-[1.12] tracking-tight text-text-primary ${
-						featured ? "text-[28px] font-extrabold" : "text-lg font-semibold"
+						featured
+							? "line-clamp-3 text-2xl font-extrabold"
+							: "line-clamp-3 text-lg font-semibold"
 					}`}
 				>
 					<button
@@ -199,7 +201,9 @@ export function NewsCard({
 				</h3>
 
 				{excerpt && (featured || wide) && (
-					<p className="line-clamp-3 text-sm leading-relaxed text-text-secondary">
+					<p
+						className={`text-sm leading-relaxed text-text-secondary ${featured ? "line-clamp-3" : "line-clamp-2"}`}
+					>
 						{excerpt}
 					</p>
 				)}
@@ -210,7 +214,7 @@ export function NewsCard({
 					others={alsoIn}
 				/>
 
-				<div className="pulso-card-actions">
+				<div className="pulso-card-actions mt-auto">
 					<button
 						type="button"
 						onClick={() => {
