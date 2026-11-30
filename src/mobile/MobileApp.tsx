@@ -82,7 +82,7 @@ export default function MobileApp() {
 
 	return (
 		<div className="fixed inset-0 flex flex-col bg-bg-primary text-text-primary">
-			<main className="relative min-h-0 flex-1">
+			<main id="conteudo" tabIndex={-1} className="relative min-h-0 flex-1">
 				<Panel active={tab === "today"}>
 					<TodayScreen
 						onOpen={setReading}

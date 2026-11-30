@@ -454,7 +454,12 @@ function App() {
 					</button>
 				</header>
 
-				<main key={activeView} className="pulso-view">
+				<main
+					id="conteudo"
+					tabIndex={-1}
+					key={activeView}
+					className="pulso-view"
+				>
 					{activeView === "briefing" && (
 						<BriefingView
 							scope={filters.scope}
