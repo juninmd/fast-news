@@ -306,6 +306,18 @@ ALTER TABLE source_feeds ADD COLUMN IF NOT EXISTS prompt_hint TEXT DEFAULT NULL;
 
 -- "Only AI" view: keyword classification at ingestion, no LLM involved.
 ALTER TABLE news_articles ADD COLUMN IF NOT EXISTS is_ai BOOLEAN DEFAULT NULL;
+-- Web Push subscriptions (one row per browser endpoint).
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  endpoint TEXT PRIMARY KEY,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+-- Articles already pushed, so a re-run never notifies twice.
+ALTER TABLE news_articles ADD COLUMN IF NOT EXISTS push_sent_at TIMESTAMPTZ DEFAULT NULL;
+
+-- Keyset paging of /api/news: (published_at, id) with a stable tiebreak.
+CREATE INDEX IF NOT EXISTS idx_articles_feed_cursor ON news_articles(published_at DESC NULLS LAST, id DESC);
 CREATE INDEX IF NOT EXISTS idx_articles_is_ai ON news_articles(published_at DESC NULLS LAST) WHERE is_ai = TRUE;
 
 -- Translated titles/summaries, cached forever so an article is translated at most once per language.

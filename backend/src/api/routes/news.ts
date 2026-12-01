@@ -18,6 +18,7 @@ import {
 import { getTrends } from "../../services/trendsStore.js";
 import { fetchLiveTwitterTrends } from "../../services/twitterTrends.js";
 import { requireAdmin } from "../adminAuth.js";
+import { afterCursorSql, decodeCursor, encodeCursor } from "../cursor.js";
 
 export const newsRouter: Router = Router();
 
@@ -88,11 +89,17 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 	const aiOnly = req.query["scope"] === "ai";
 	// minScore hides articles the relevance pass rated lower; unscored ones stay.
 	const minScore = positiveInt(req.query["minScore"], 0, 10);
-	const offset = (page - 1) * limit;
+	// cursor wins over page: keyset paging stays stable while new articles arrive.
+	const cursorRaw = queryString(req.query["cursor"]);
+	const cursor = decodeCursor(cursorRaw);
+	if (cursorRaw && !cursor)
+		return res.status(400).json({ error: "Invalid cursor" });
+	const offset = cursor ? 0 : (page - 1) * limit;
 
 	const cacheKey = hashKey(
 		"news:list",
 		page,
+		cursorRaw,
 		limit,
 		category,
 		minCredibility,
@@ -140,6 +147,12 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 		filters.map((f) => f.replaceAll("@.", `${alias}.`));
 
 	const pageWhere = clauses("na");
+	if (cursor) {
+		params.push(cursor.ts, cursor.id);
+		pageWhere.push(
+			afterCursorSql("na", cursor, params.length - 1, params.length),
+		);
+	}
 	if (group) {
 		// Hide an article only when a newer member of its story is itself listed
 		// under the same filters, so no story disappears from a filtered tab.
@@ -176,13 +189,14 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 				source_count: number | null;
 				article_count: number | null;
 				members: FeedMember[] | null;
+				cursor_ts: string | null;
 			}>(
 				`WITH page AS (
          SELECT na.id, na.title, na.summary, LEFT(na.content, 800) AS content, na.url,
                 na.source, COALESCE(na.outlet, na.source) AS outlet, na.category, na.theme_category, na.published_at, na.image_url, na.video_url, na.author,
-                na.sentiment, na.importance_score
+                na.sentiment, na.importance_score, na.published_at::text AS cursor_ts
          FROM news_articles na ${where}
-         ORDER BY na.published_at DESC NULLS LAST
+         ORDER BY na.published_at DESC NULLS LAST, na.id DESC
          LIMIT $1 OFFSET $2
        )
        SELECT page.*, st.story_id, st.source_count, st.article_count, st.cover_image, st.members
@@ -204,23 +218,36 @@ newsRouter.get("/", async (req: Request, res: Response) => {
          ORDER BY COUNT(*) DESC
          LIMIT 1
        ) st ON TRUE
-       ORDER BY page.published_at DESC NULLS LAST`,
+       ORDER BY page.published_at DESC NULLS LAST, page.id DESC`,
 				params,
 			);
 
 			const hasMore = result.rows.length > limit;
-			const articles = (
-				hasMore ? result.rows.slice(0, limit) : result.rows
-			).map(({ members, cover_image, content, summary, ...row }) => ({
-				...row,
-				excerpt: toExcerpt(summary?.trim() || content),
-				image_url: row.image_url ?? cover_image,
-				source_count: row.source_count ?? 1,
-				article_count: row.article_count ?? 1,
-				also_in: alsoIn(members, row),
-			}));
+			const rows = hasMore ? result.rows.slice(0, limit) : result.rows;
+			const last = rows[rows.length - 1];
+			const nextCursor =
+				hasMore && last
+					? encodeCursor({ ts: last.cursor_ts, id: last.id })
+					: null;
+			const articles = rows.map(
+				({
+					members,
+					cover_image,
+					content,
+					summary,
+					cursor_ts: _c,
+					...row
+				}) => ({
+					...row,
+					excerpt: toExcerpt(summary?.trim() || content),
+					image_url: row.image_url ?? cover_image,
+					source_count: row.source_count ?? 1,
+					article_count: row.article_count ?? 1,
+					also_in: alsoIn(members, row),
+				}),
+			);
 
-			return { data: articles, articles, page, limit, hasMore };
+			return { data: articles, articles, page, limit, hasMore, nextCursor };
 		});
 		return res.json(response);
 	} catch (err) {

@@ -18,6 +18,7 @@ interface SourceHealth {
 	status: "healthy" | "degraded" | "quarantined" | "disabled" | "unknown";
 	consecutiveFailures: number;
 	lastError: string | null;
+	lastSuccessAt: string | null;
 	quarantinedUntil: string | null;
 	articlesLast24h: number;
 }
@@ -159,6 +160,9 @@ export function StatusPanel() {
 									</span>
 									<span className="ml-2 text-xs text-text-secondary">
 										{s.consecutiveFailures} falhas seguidas
+										{s.lastSuccessAt
+											? ` · último sucesso ${new Date(s.lastSuccessAt).toLocaleString("pt-BR")}`
+											: " · nunca leu com sucesso"}
 										{s.quarantinedUntil
 											? ` · volta ${new Date(s.quarantinedUntil).toLocaleString("pt-BR")}`
 											: ""}

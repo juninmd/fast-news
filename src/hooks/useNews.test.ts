@@ -22,10 +22,18 @@ describe("useNews", () => {
 		const fetchMock = vi
 			.fn()
 			.mockImplementationOnce(() =>
-				respond({ articles: [article("a"), article("b")], hasMore: true }),
+				respond({
+					articles: [article("a"), article("b")],
+					hasMore: true,
+					nextCursor: "c1",
+				}),
 			)
 			.mockImplementationOnce(() =>
-				respond({ articles: [article("b"), article("c")], hasMore: false }),
+				respond({
+					articles: [article("b"), article("c")],
+					hasMore: false,
+					nextCursor: null,
+				}),
 			);
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -44,7 +52,7 @@ describe("useNews", () => {
 		const fetchMock = vi
 			.fn()
 			.mockImplementationOnce(() =>
-				respond({ articles: [article("a")], hasMore: true }),
+				respond({ articles: [article("a")], hasMore: true, nextCursor: "c1" }),
 			)
 			.mockImplementationOnce(() => slow);
 		vi.stubGlobal("fetch", fetchMock);
@@ -56,7 +64,8 @@ describe("useNews", () => {
 			const second = result.current.loadMore();
 			release({
 				ok: true,
-				json: () => Promise.resolve({ articles: [], hasMore: false }),
+				json: () =>
+					Promise.resolve({ articles: [], hasMore: false, nextCursor: null }),
 			});
 			await Promise.all([first, second]);
 		});
@@ -68,11 +77,11 @@ describe("useNews", () => {
 		const fetchMock = vi
 			.fn()
 			.mockImplementationOnce(() =>
-				respond({ articles: [article("a")], hasMore: true }),
+				respond({ articles: [article("a")], hasMore: true, nextCursor: "c1" }),
 			)
 			.mockImplementationOnce(() => Promise.resolve({ ok: false }))
 			.mockImplementation(() =>
-				respond({ articles: [article("b")], hasMore: false }),
+				respond({ articles: [article("b")], hasMore: false, nextCursor: null }),
 			);
 		vi.stubGlobal("fetch", fetchMock);
 
@@ -82,10 +91,10 @@ describe("useNews", () => {
 		expect(result.current.error).not.toBeNull();
 		await act(() => result.current.loadMore());
 
-		const pages = fetchMock.mock.calls.map(([url]) =>
-			new URL(url, "http://x").searchParams.get("page"),
+		const cursors = fetchMock.mock.calls.map(([url]) =>
+			new URL(url, "http://x").searchParams.get("cursor"),
 		);
-		expect(pages).toEqual(["1", "2", "2"]);
+		expect(cursors).toEqual([null, "c1", "c1"]);
 		expect(result.current.articles.map((a) => a.id)).toEqual(["a", "b"]);
 	});
 });
