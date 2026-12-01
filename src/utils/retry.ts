@@ -49,7 +49,9 @@ export class AsyncQueue<T> {
 		return new Promise((resolve, reject) => {
 			this.queue.push(async () => {
 				try {
-					return await task();
+					const result = await task();
+					resolve(result);
+					return result;
 				} catch (e) {
 					reject(e);
 					throw e;

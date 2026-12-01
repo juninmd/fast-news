@@ -413,7 +413,6 @@ function App() {
 						type="button"
 						className="pulso-cmdk"
 						onClick={() => openPalette()}
-						aria-label="Buscar ou executar comando"
 					>
 						<Search className="h-4 w-4 shrink-0" />
 						<span className="pulso-cmdk-label truncate">
