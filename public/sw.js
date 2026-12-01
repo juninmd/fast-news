@@ -1,5 +1,7 @@
 // Service worker do Fast News: shell offline + cache de leitura da API.
-const VERSION = "v1";
+// __BUILD_ID__ is replaced at build time (vite.config.js) so every release gets fresh caches.
+const VERSION = "__BUILD_ID__";
+const API_MAX_ENTRIES = 40;
 const SHELL = `fn-shell-${VERSION}`;
 const ASSETS = `fn-assets-${VERSION}`;
 const API = `fn-api-${VERSION}`;
@@ -7,12 +9,22 @@ const OFFLINE_URLS = ["/", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
 	event.waitUntil(
-		caches
-			.open(SHELL)
-			.then((c) => c.addAll(OFFLINE_URLS))
-			.then(() => self.skipWaiting()),
+		caches.open(SHELL).then((c) => c.addAll(OFFLINE_URLS)),
+		// No skipWaiting here: the page asks the user before swapping versions.
 	);
 });
+
+self.addEventListener("message", (event) => {
+	if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
+});
+
+// Oldest-first eviction keeps /api reads from growing without bound.
+async function trim(cache, max) {
+	const keys = await cache.keys();
+	await Promise.all(
+		keys.slice(0, Math.max(0, keys.length - max)).map((k) => cache.delete(k)),
+	);
+}
 
 self.addEventListener("activate", (event) => {
 	event.waitUntil(
@@ -29,11 +41,14 @@ self.addEventListener("activate", (event) => {
 	);
 });
 
-async function networkFirst(request, cacheName, fallbackUrl) {
+async function networkFirst(request, cacheName, fallbackUrl, maxEntries) {
 	const cache = await caches.open(cacheName);
 	try {
 		const res = await fetch(request);
-		if (res.ok) cache.put(request, res.clone());
+		if (res.ok) {
+			await cache.put(request, res.clone());
+			if (maxEntries) trim(cache, maxEntries);
+		}
 		return res;
 	} catch (err) {
 		const hit =
@@ -70,7 +85,7 @@ self.addEventListener("fetch", (event) => {
 	if (/^\/api\/(feed|digests|podcast|rag|telegram)/.test(url.pathname)) return;
 	if (url.pathname.startsWith("/api/") || url.pathname === "/health") {
 		if (url.pathname === "/health") return;
-		event.respondWith(networkFirst(request, API));
+		event.respondWith(networkFirst(request, API, undefined, API_MAX_ENTRIES));
 		return;
 	}
 	if (
@@ -79,4 +94,47 @@ self.addEventListener("fetch", (event) => {
 	) {
 		event.respondWith(staleWhileRevalidate(request, ASSETS));
 	}
+});
+
+// Web Push: payload {title, body, url} vindo do backend (services/webPush.ts).
+self.addEventListener("push", (event) => {
+	let data = {};
+	try {
+		data = event.data ? event.data.json() : {};
+	} catch {
+		data = { body: event.data?.text() };
+	}
+	event.waitUntil(
+		self.registration.showNotification(data.title || "Fast News", {
+			body: data.body || "",
+			icon: "/icons/icon-192.png",
+			badge: "/icons/icon-192.png",
+			data: { url: data.url || "/" },
+		}),
+	);
+});
+
+self.addEventListener("notificationclick", (event) => {
+	event.notification.close();
+	// Só abre URLs da própria origem: o payload vem de fora.
+	let target = new URL("/", self.location.origin);
+	try {
+		const u = new URL(
+			event.notification.data?.url || "/",
+			self.location.origin,
+		);
+		if (u.origin === self.location.origin) target = u;
+	} catch {
+		// URL inválida: cai no destino padrão (/).
+	}
+	event.waitUntil(
+		self.clients
+			.matchAll({ type: "window", includeUncontrolled: true })
+			.then((list) => {
+				const open = list.find((c) => new URL(c.url).origin === target.origin);
+				if (open && "navigate" in open)
+					return open.navigate(target.href).then((c) => (c || open).focus());
+				return self.clients.openWindow(target.href);
+			}),
+	);
 });

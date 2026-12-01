@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../database/client.js", () => ({ query: vi.fn() }));
+vi.mock("../config/env.js", () => ({
+	config: { sourceAlertAfterFailures: 5, telegramEnabled: false },
+}));
 
 const { classifySource, isQuarantined, quarantineMs, sanitizeError } =
 	await import("./sourceHealth.js");
@@ -67,5 +70,19 @@ describe("sanitizeError", () => {
 			"GET /feed?token=<redacted>&x=1",
 		);
 		expect(sanitizeError("x".repeat(500))).toHaveLength(200);
+	});
+});
+
+describe("alerta de fonte fora do ar", () => {
+	it("dispara só na falha que cruza o limite, uma vez por incidente", async () => {
+		const { shouldAlert } = await import("./sourceHealth.js");
+		expect([1, 4, 5, 6, 50].map((n) => shouldAlert(n, 5))).toEqual([
+			false,
+			false,
+			true,
+			false,
+			false,
+		]);
+		expect(shouldAlert(5, 0)).toBe(false);
 	});
 });

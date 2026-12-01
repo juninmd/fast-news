@@ -3,9 +3,8 @@ import { type DigestPeriod, useDigest } from "../../hooks/useDigest";
 import { useDigestSpeech } from "../../hooks/useDigestSpeech";
 import { useTrends } from "../../hooks/useTrends";
 import { TopNewsSection } from "../NeoEditorial/TopNewsSection";
-import { TrendingPanel } from "../NeoEditorial/TrendingPanel";
+import { TrendingPanel, WordWheel } from "./lazy";
 import { Segmented } from "./Segmented";
-import { WordWheel } from "./WordWheel";
 import { titleCase, type WheelWord } from "./wheelModel";
 
 const PERIODS = [

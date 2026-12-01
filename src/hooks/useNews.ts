@@ -70,7 +70,8 @@ export function useNews(options: UseNewsOptions = {}): UseNewsReturn {
 	const [articles, setArticles] = useState<NewsArticle[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<Error | null>(null);
-	const [page, setPage] = useState(1);
+	// Keyset cursor of the last page; offsets shift when new articles arrive.
+	const [cursor, setCursor] = useState<string | null>(null);
 	const [hasMore, setHasMore] = useState(true);
 	// Newest request wins: a slow answer for an old filter must not overwrite
 	// the list the reader is looking at.
@@ -78,16 +79,16 @@ export function useNews(options: UseNewsOptions = {}): UseNewsReturn {
 	const loadingMore = useRef(false);
 
 	const fetchArticles = useCallback(
-		async (pageNum: number, append = false): Promise<boolean> => {
+		async (after: string | null, append = false): Promise<boolean> => {
 			const mine = ++requestId.current;
 			try {
 				setLoading(!append);
 				setError(null);
 
 				const params = new URLSearchParams({
-					page: pageNum.toString(),
 					limit: (options.limit || 20).toString(),
 				});
+				if (after) params.set("cursor", after);
 				if (options.category && options.category !== "Todas") {
 					params.set("category", options.category);
 				}
@@ -119,14 +120,15 @@ export function useNews(options: UseNewsOptions = {}): UseNewsReturn {
 					toNewsArticle,
 				);
 
-				// New articles shift the offsets, so a later page can repeat
-				// entries already on screen.
+				// Grouped stories can still repeat across pages; keep the first.
 				setArticles((prev) => {
 					if (!append) return newArticles;
 					const have = new Set(prev.map((a) => a.id));
 					return [...prev, ...newArticles.filter((a) => !have.has(a.id))];
 				});
-				setHasMore(data.hasMore ?? newArticles.length > 0);
+				const next: string | null = data.nextCursor ?? null;
+				setCursor(next);
+				setHasMore(next !== null);
 				return true;
 			} catch (err) {
 				if (mine !== requestId.current) return false;
@@ -149,26 +151,23 @@ export function useNews(options: UseNewsOptions = {}): UseNewsReturn {
 	);
 
 	useEffect(() => {
-		setPage(1);
-		fetchArticles(1, false);
+		fetchArticles(null, false);
 	}, [fetchArticles]);
 
 	const refetch = useCallback(async () => {
-		setPage(1);
-		await fetchArticles(1, false);
+		await fetchArticles(null, false);
 	}, [fetchArticles]);
 
 	const loadMore = useCallback(async () => {
-		if (!hasMore || loading || loadingMore.current) return;
+		if (!hasMore || !cursor || loading || loadingMore.current) return;
 		loadingMore.current = true;
 		try {
-			// Advance only on success, so a retry after an error asks for the same page.
-			const nextPage = page + 1;
-			if (await fetchArticles(nextPage, true)) setPage(nextPage);
+			// The cursor only advances on success, so a retry asks for the same page.
+			await fetchArticles(cursor, true);
 		} finally {
 			loadingMore.current = false;
 		}
-	}, [page, hasMore, loading, fetchArticles]);
+	}, [cursor, hasMore, loading, fetchArticles]);
 
 	return { articles, loading, error, refetch, loadMore, hasMore };
 }

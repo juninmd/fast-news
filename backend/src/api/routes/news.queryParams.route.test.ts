@@ -82,3 +82,47 @@ describe("query strings repetidas (?q=a&q=b) não derrubam a rota", () => {
 		expect(params.some((p) => Array.isArray(p))).toBe(false);
 	});
 });
+
+describe("paginação por cursor", () => {
+	it("cursor forjado → 400 sem consultar o banco", async () => {
+		const res = await fetch(`${base}/api/news?cursor=zzz`);
+		expect(res.status).toBe(400);
+		expect(query).not.toHaveBeenCalled();
+	});
+
+	it("cursor válido vira keyset (sem OFFSET) e a última linha gera nextCursor", async () => {
+		const id = "123e4567-e89b-12d3-a456-426614174000";
+		const cursor = Buffer.from(
+			JSON.stringify(["2026-12-01 10:00:00.5+00", id]),
+		).toString("base64url");
+		const row = (n: string) => ({
+			id: `123e4567-e89b-12d3-a456-42661417400${n}`,
+			title: "t",
+			cursor_ts: "2026-12-01 09:00:00.123456+00",
+			published_at: "2026-12-01T09:00:00.123Z",
+			members: null,
+			cover_image: null,
+			content: null,
+			summary: null,
+		});
+		query.mockResolvedValue({ rows: [row("1"), row("2")] });
+		const res = await fetch(`${base}/api/news?limit=1&cursor=${cursor}`);
+		const body = await res.json();
+		const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+		expect(params[1]).toBe(0);
+		expect(params).toContain("2026-12-01 10:00:00.5+00");
+		expect(sql).toContain("::timestamptz");
+		expect(body.articles).toHaveLength(1);
+		expect(body.articles[0].cursor_ts).toBeUndefined();
+		expect(decodeURIComponent(body.nextCursor)).toBeTruthy();
+		expect(
+			JSON.parse(Buffer.from(body.nextCursor, "base64url").toString()),
+		).toEqual(["2026-12-01 09:00:00.123456+00", row("1").id]);
+	});
+
+	it("última página não devolve nextCursor", async () => {
+		query.mockResolvedValue({ rows: [] });
+		const body = await (await fetch(`${base}/api/news`)).json();
+		expect(body.nextCursor).toBeNull();
+	});
+});
