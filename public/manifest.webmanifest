@@ -11,6 +11,32 @@
 	"background_color": "#0f0f0f",
 	"theme_color": "#0f0f0f",
 	"categories": ["news"],
+	"shortcuts": [
+		{
+			"name": "Briefing",
+			"url": "/?view=briefing&source=shortcut",
+			"icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+		},
+		{
+			"name": "Feed",
+			"url": "/?view=feed&source=shortcut",
+			"icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+		},
+		{
+			"name": "Salvos",
+			"url": "/?view=bookmarks&source=shortcut",
+			"icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+		}
+	],
+	"share_target": {
+		"action": "/",
+		"method": "GET",
+		"params": {
+			"title": "share_title",
+			"text": "share_text",
+			"url": "share_url"
+		}
+	},
 	"icons": [
 		{
 			"src": "/icons/icon-192.png",

@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import {
 	type CSSProperties,
+	lazy,
+	Suspense,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -17,7 +19,6 @@ import {
 	useState,
 } from "react";
 import {
-	ArticleModal,
 	CategoryTabs,
 	EmptyState,
 	NewsCard,
@@ -43,7 +44,6 @@ import {
 	withViewTransition,
 } from "./components/Pulso/motion";
 import {
-	CorrelationGraph,
 	IntelligencePanel,
 	StoryCard,
 	StoryDetailModal,
@@ -56,9 +56,22 @@ import type { ArticleNode, GraphEdge } from "./hooks/useStories";
 import { useGlobalGraph, useStories, useStoryDetail } from "./hooks/useStories";
 import { useTranslatedTitles } from "./hooks/useTranslatedTitles";
 import { useTrends } from "./hooks/useTrends";
+import { SW_UPDATE_EVENT } from "./registerSW";
 import "./styles/animations.css";
 import "./styles/pulso.css";
 import "./styles/aurora.css";
+
+// Heavy, view-specific code stays out of the entry chunk.
+const ArticleModal = lazy(() =>
+	import("./components/NeoEditorial/ArticleModal").then((m) => ({
+		default: m.ArticleModal,
+	})),
+);
+const CorrelationGraph = lazy(() =>
+	import("./components/StoryIntelligence/CorrelationGraph").then((m) => ({
+		default: m.CorrelationGraph,
+	})),
+);
 
 const VIEW_KEY = "fn_view";
 const VIEWS = Object.keys(VIEW_LABELS) as PulsoView[];
@@ -78,6 +91,9 @@ function variantFor(i: number): "featured" | "compact" | "standard" {
 }
 
 function initialView(): PulsoView {
+	// PWA shortcuts open a specific view: /?view=words
+	const asked = new URLSearchParams(window.location.search).get("view");
+	if (asked && VIEWS.includes(asked as PulsoView)) return asked as PulsoView;
 	try {
 		const v = localStorage.getItem(VIEW_KEY) as PulsoView | null;
 		if (v && VIEWS.includes(v)) return v;
@@ -162,6 +178,22 @@ function App() {
 		[pushToast],
 	);
 
+	// New service worker waiting: let the user pick when to reload.
+	useEffect(() => {
+		const onUpdate = (e: Event) => {
+			const { applyUpdate } = (e as CustomEvent<{ applyUpdate: () => void }>)
+				.detail;
+			pushToast({
+				title: "Nova versão disponível",
+				tone: "info",
+				duration: 0,
+				action: { label: "Atualizar", onClick: applyUpdate },
+			});
+		};
+		window.addEventListener(SW_UPDATE_EVENT, onUpdate);
+		return () => window.removeEventListener(SW_UPDATE_EVENT, onUpdate);
+	}, [pushToast]);
+
 	// Open article from Telegram deep link (?id=<uuid>)
 	useEffect(() => {
 		const id = new URLSearchParams(window.location.search).get("id");
@@ -195,6 +227,20 @@ function App() {
 		},
 		[go, notify],
 	);
+
+	// Web Share Target (manifest share_target) runs a semantic search.
+	useEffect(() => {
+		const p = new URLSearchParams(window.location.search);
+		const shared = (
+			p.get("share_title") ||
+			p.get("share_text") ||
+			p.get("share_url") ||
+			""
+		).trim();
+		if (![...p.keys()].some((k) => k.startsWith("share_"))) return;
+		window.history.replaceState({}, "", window.location.pathname);
+		if (shared) handleSearch(shared.slice(0, 200));
+	}, [handleSearch]);
 
 	const clearSearch = () => {
 		setSearchResults(null);
@@ -512,13 +558,15 @@ function App() {
 										</button>
 									</div>
 									{searchGraph && searchGraph.nodes.length > 1 && (
-										<CorrelationGraph
-											nodes={searchGraph.nodes}
-											edges={searchGraph.edges}
-											stories={[]}
-											height={260}
-											onNodeClick={(n) => window.open(n.url, "_blank")}
-										/>
+										<Suspense fallback={<div style={{ height: 260 }} />}>
+											<CorrelationGraph
+												nodes={searchGraph.nodes}
+												edges={searchGraph.edges}
+												stories={[]}
+												height={260}
+												onNodeClick={(n) => window.open(n.url, "_blank")}
+											/>
+										</Suspense>
 									)}
 								</div>
 							)}
@@ -726,13 +774,15 @@ function App() {
 							) : (
 								graph && (
 									<div className="pulso-panel overflow-hidden p-2">
-										<CorrelationGraph
-											nodes={graph.nodes}
-											edges={graph.edges}
-											stories={graph.stories}
-											height={560}
-											onNodeClick={(n) => openArticle(n.id, n.title)}
-										/>
+										<Suspense fallback={<div style={{ height: 260 }} />}>
+											<CorrelationGraph
+												nodes={graph.nodes}
+												edges={graph.edges}
+												stories={graph.stories}
+												height={560}
+												onNodeClick={(n) => openArticle(n.id, n.title)}
+											/>
+										</Suspense>
 									</div>
 								)
 							)}
@@ -807,13 +857,17 @@ function App() {
 				commands={commands}
 			/>
 
-			<ArticleModal
-				articleId={selectedArticleId}
-				onClose={() => {
-					setSelectedArticleId(null);
-					window.history.replaceState({}, "", window.location.pathname);
-				}}
-			/>
+			{selectedArticleId && (
+				<Suspense fallback={null}>
+					<ArticleModal
+						articleId={selectedArticleId}
+						onClose={() => {
+							setSelectedArticleId(null);
+							window.history.replaceState({}, "", window.location.pathname);
+						}}
+					/>
+				</Suspense>
+			)}
 
 			{storyDetail && !detailLoading && (
 				<StoryDetailModal
