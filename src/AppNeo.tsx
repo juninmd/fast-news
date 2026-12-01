@@ -194,9 +194,10 @@ function App() {
 		return () => window.removeEventListener(SW_UPDATE_EVENT, onUpdate);
 	}, [pushToast]);
 
-	// Open article from Telegram deep link (?id=<uuid>)
+	// Open article from Telegram (?id=<uuid>) or Web Push (?article=<uuid>) deep link
 	useEffect(() => {
-		const id = new URLSearchParams(window.location.search).get("id");
+		const q = new URLSearchParams(window.location.search);
+		const id = q.get("id") ?? q.get("article");
 		if (id) setSelectedArticleId(id);
 	}, []);
 

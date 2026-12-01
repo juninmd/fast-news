@@ -95,3 +95,46 @@ self.addEventListener("fetch", (event) => {
 		event.respondWith(staleWhileRevalidate(request, ASSETS));
 	}
 });
+
+// Web Push: payload {title, body, url} vindo do backend (services/webPush.ts).
+self.addEventListener("push", (event) => {
+	let data = {};
+	try {
+		data = event.data ? event.data.json() : {};
+	} catch {
+		data = { body: event.data?.text() };
+	}
+	event.waitUntil(
+		self.registration.showNotification(data.title || "Fast News", {
+			body: data.body || "",
+			icon: "/icons/icon-192.png",
+			badge: "/icons/icon-192.png",
+			data: { url: data.url || "/" },
+		}),
+	);
+});
+
+self.addEventListener("notificationclick", (event) => {
+	event.notification.close();
+	// Só abre URLs da própria origem: o payload vem de fora.
+	let target = new URL("/", self.location.origin);
+	try {
+		const u = new URL(
+			event.notification.data?.url || "/",
+			self.location.origin,
+		);
+		if (u.origin === self.location.origin) target = u;
+	} catch {
+		// URL inválida: cai no destino padrão (/).
+	}
+	event.waitUntil(
+		self.clients
+			.matchAll({ type: "window", includeUncontrolled: true })
+			.then((list) => {
+				const open = list.find((c) => new URL(c.url).origin === target.origin);
+				if (open && "navigate" in open)
+					return open.navigate(target.href).then((c) => (c || open).focus());
+				return self.clients.openWindow(target.href);
+			}),
+	);
+});

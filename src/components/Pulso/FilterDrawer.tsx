@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { TranslateLang } from "../../hooks/useTranslatedTitles";
 import { Sidebar } from "../NeoEditorial/Sidebar";
+import { PushToggle } from "./PushToggle";
 import { Segmented } from "./Segmented";
 import { Switch } from "./Switch";
 
@@ -151,6 +152,7 @@ export function FilterDrawer({
 					checked={filters.groupSources}
 					onChange={(v) => set("groupSources", v)}
 				/>
+				<PushToggle />
 
 				<div className="space-y-2">
 					<p className="pulso-eyebrow">Escopo</p>
