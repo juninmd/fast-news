@@ -792,3 +792,9 @@
 		transition-duration: 0.01ms !important;
 	}
 }
+
+/* Off-screen cards skip layout and paint; the intrinsic size keeps the scrollbar steady. */
+.pulso-card {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 420px;
+}

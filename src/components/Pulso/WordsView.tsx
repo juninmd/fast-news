@@ -1,8 +1,8 @@
 import { ArrowUpRight, Search } from "lucide-react";
 import { useState } from "react";
 import { useTrends } from "../../hooks/useTrends";
+import { WordWheel } from "./lazy";
 import { Segmented } from "./Segmented";
-import { WordWheel } from "./WordWheel";
 import { titleCase, type WheelWord } from "./wheelModel";
 
 const WINDOWS = [

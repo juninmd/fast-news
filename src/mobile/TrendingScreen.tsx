@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { WordWheel } from "../components/Pulso/WordWheel";
+import { WordWheel } from "../components/Pulso/lazy";
 import { type TrendTerm, useTrends } from "../hooks/useTrends";
 
 const WINDOWS = [6, 24, 48] as const;
