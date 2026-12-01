@@ -37,3 +37,4 @@ temp/
 
 site/.vitepress/cache
 site/.vitepress/dist
+.lighthouseci

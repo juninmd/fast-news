@@ -18,6 +18,8 @@
 		"test:ci": "pnpm --dir backend install --frozen-lockfile --ignore-workspace --ignore-scripts && vitest run",
 		"test:e2e": "playwright test",
 		"coverage": "vitest run --coverage",
+		"coverage:ci": "vitest run --coverage --coverage.include='src/**' --coverage.exclude='**/*.test.*' --coverage.reporter=text-summary --coverage.reporter=lcov --coverage.thresholds.lines=40 --coverage.thresholds.statements=39 --coverage.thresholds.functions=36 --coverage.thresholds.branches=35",
+		"lhci": "pnpm dlx @lhci/cli@0.15.1 autorun",
 		"dev:api": "pnpm --dir backend dev",
 		"dev:mcp": "pnpm --filter @fast-news/mcp dev",
 		"docs:dev": "vitepress dev site",
@@ -58,6 +60,7 @@
 		"zod": "^4.4.3"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
 		"@biomejs/biome": "2.5.2",
 		"@capacitor/android": "^8.5.3",
 		"@capacitor/cli": "^8.5.3",
