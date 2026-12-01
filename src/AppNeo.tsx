@@ -2,6 +2,7 @@ import { Badge, Kbd, useToast as useSonidoToast } from "@juninmd/sonido";
 import {
 	Activity,
 	Bookmark,
+	Clock,
 	History,
 	Moon,
 	Search,
@@ -21,6 +22,7 @@ import {
 	CategoryTabs,
 	EmptyState,
 	NewsCard,
+	SearchFilters,
 	SkeletonCard,
 	StatusPanel,
 } from "./components/NeoEditorial";
@@ -51,11 +53,18 @@ import {
 import { useNews, useTheme } from "./hooks";
 import { useBookmarks } from "./hooks/useBookmarks";
 import type { CoverageLink } from "./hooks/useNews";
+import { useReaderControls } from "./hooks/useReaderControls";
 import { useReadingHistory } from "./hooks/useReadingHistory";
 import type { ArticleNode, GraphEdge } from "./hooks/useStories";
 import { useGlobalGraph, useStories, useStoryDetail } from "./hooks/useStories";
 import { useTranslatedTitles } from "./hooks/useTranslatedTitles";
 import { useTrends } from "./hooks/useTrends";
+import { activeControlCount, applyReaderControls } from "./lib/readerControls";
+import {
+	DEFAULT_SEARCH_FILTERS,
+	filterResults,
+	type SearchFilterState,
+} from "./lib/searchFilters";
 import "./styles/animations.css";
 import "./styles/pulso.css";
 import "./styles/aurora.css";
@@ -96,6 +105,9 @@ function App() {
 	);
 	const [searchResults, setSearchResults] = useState<unknown[] | null>(null);
 	const [searchQuery, setSearchQuery] = useState("");
+	const [searchFilters, setSearchFilters] = useState<SearchFilterState>(
+		DEFAULT_SEARCH_FILTERS,
+	);
 	const [searchGraph, setSearchGraph] = useState<{
 		nodes: ArticleNode[];
 		edges: GraphEdge[];
@@ -118,6 +130,7 @@ function App() {
 	const { theme, toggleTheme } = useTheme();
 	const { markRead, history: readHistory } = useReadingHistory();
 	const { bookmarks, isBookmarked } = useBookmarks();
+	const { controls } = useReaderControls();
 	const { report: trends } = useTrends(24);
 	const pushToast = useSonidoToast();
 
@@ -139,7 +152,13 @@ function App() {
 		group: filters.groupSources,
 		...sidebarFilters,
 	});
-	const articles = useTranslatedTitles(originalArticles, filters.lang);
+	const translated = useTranslatedTitles(originalArticles, filters.lang);
+	// Muted sources, words and themes leave the feed; saved and read-later lists
+	// keep using `translated` so a mute never makes a saved article vanish.
+	const articles = useMemo(
+		() => applyReaderControls(translated, controls),
+		[translated, controls],
+	);
 
 	const mainRef = useRef<HTMLDivElement>(null);
 	useCardTilt(mainRef);
@@ -184,8 +203,9 @@ function App() {
 				[q, ...prev.filter((s) => s !== q)].slice(0, 5),
 			);
 			setSearchQuery(q);
+			setSearchFilters(DEFAULT_SEARCH_FILTERS);
 			go("feed");
-			fetch(`/api/rag/search?q=${encodeURIComponent(q)}&limit=18`)
+			fetch(`/api/rag/search?q=${encodeURIComponent(q)}&limit=30`)
 				.then((r) => r.json())
 				.then((d) => {
 					setSearchResults((d.results ?? []).map(toCardArticle));
@@ -200,6 +220,7 @@ function App() {
 		setSearchResults(null);
 		setSearchGraph(null);
 		setSearchQuery("");
+		setSearchFilters(DEFAULT_SEARCH_FILTERS);
 	};
 
 	const handleSummarize = useCallback(
@@ -237,7 +258,17 @@ function App() {
 		return () => window.removeEventListener("scroll", onScroll);
 	}, [activeView, searchResults, hasMore, loading, loadMore]);
 
-	const feedList = (searchResults !== null ? searchResults : articles) as Array<
+	const visibleResults = useMemo(
+		() =>
+			searchResults === null
+				? null
+				: filterResults(
+						searchResults as Array<Parameters<typeof NewsCard>[0]>,
+						searchFilters,
+					),
+		[searchResults, searchFilters],
+	);
+	const feedList = (visibleResults ?? articles) as Array<
 		Parameters<typeof NewsCard>[0]
 	>;
 
@@ -359,7 +390,8 @@ function App() {
 
 	const filterCount = activeFilterCount(
 		filters,
-		Object.values(sidebarFilters).filter(Boolean).length,
+		Object.values(sidebarFilters).filter(Boolean).length +
+			activeControlCount(controls),
 	);
 
 	return (
@@ -384,6 +416,7 @@ function App() {
 				onChange={go}
 				counts={{
 					bookmarks: bookmarks.length,
+					readlater: controls.readLater.length,
 					history: readHistory.length,
 				}}
 			/>
@@ -500,8 +533,8 @@ function App() {
 								<div className="pulso-panel mb-5 p-4">
 									<div className="mb-3 flex flex-wrap items-center gap-2">
 										<p className="text-sm font-semibold">
-											{searchResults.length} resultados semânticos para “
-											{searchQuery}”
+											{visibleResults?.length ?? 0} de {searchResults.length}{" "}
+											resultados para “{searchQuery}”
 										</p>
 										<button
 											type="button"
@@ -511,6 +544,21 @@ function App() {
 											Limpar busca
 										</button>
 									</div>
+									<SearchFilters
+										items={
+											searchResults as Array<{
+												source: string;
+												category: string;
+											}>
+										}
+										value={searchFilters}
+										onChange={setSearchFilters}
+									/>
+									{visibleResults?.length === 0 && (
+										<p className="py-3 text-sm text-text-secondary">
+											Nenhum resultado com esses filtros.
+										</p>
+									)}
 									{searchGraph && searchGraph.nodes.length > 1 && (
 										<CorrelationGraph
 											nodes={searchGraph.nodes}
@@ -548,6 +596,7 @@ function App() {
 											>
 												<NewsCard
 													{...article}
+													highlight={searchResults ? searchQuery : undefined}
 													variant={variantFor(i)}
 													onShare={() =>
 														notify("Abrindo a reportagem original")
@@ -617,8 +666,31 @@ function App() {
 							/>
 						) : (
 							<div className="pulso-bento">
-								{articles
+								{translated
 									.filter((a) => isBookmarked(a.id))
+									.map((article) => (
+										<NewsCard
+											key={article.id}
+											{...article}
+											onSummarize={() =>
+												handleSummarize(article.id, article.title)
+											}
+										/>
+									))}
+							</div>
+						))}
+
+					{activeView === "readlater" &&
+						(controls.readLater.length === 0 ? (
+							<EmptyState
+								icon={<Clock />}
+								title="Nada para ler depois"
+								text="Toque no relógio de um card para guardar a matéria."
+							/>
+						) : (
+							<div className="pulso-bento">
+								{translated
+									.filter((a) => controls.readLater.includes(a.id))
 									.map((article) => (
 										<NewsCard
 											key={article.id}

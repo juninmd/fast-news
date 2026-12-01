@@ -3,6 +3,7 @@ import {
 	Activity,
 	Bookmark,
 	Brain,
+	Clock,
 	History,
 	LayoutGrid,
 	Network,
@@ -26,6 +27,7 @@ export type PulsoView =
 	| "graph"
 	| "intelligence"
 	| "bookmarks"
+	| "readlater"
 	| "history"
 	| "status";
 
@@ -37,6 +39,7 @@ export const VIEW_LABELS: Record<PulsoView, string> = {
 	graph: "Grafo",
 	intelligence: "Inteligência",
 	bookmarks: "Salvos",
+	readlater: "Ler depois",
 	history: "Lidos",
 	status: "Status",
 };
@@ -49,6 +52,7 @@ const ICONS: Record<PulsoView, ReactNode> = {
 	graph: <Network aria-hidden />,
 	intelligence: <Brain aria-hidden />,
 	bookmarks: <Bookmark aria-hidden />,
+	readlater: <Clock aria-hidden />,
 	history: <History aria-hidden />,
 	status: <Radio aria-hidden />,
 };
@@ -61,6 +65,7 @@ const ORDER: PulsoView[] = [
 	"graph",
 	"intelligence",
 	"bookmarks",
+	"readlater",
 	"history",
 ];
 

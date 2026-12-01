@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { TranslateLang } from "../../hooks/useTranslatedTitles";
 import { Sidebar } from "../NeoEditorial/Sidebar";
+import { ReaderControlsSection } from "./ReaderControlsSection";
 import { Segmented } from "./Segmented";
 import { Switch } from "./Switch";
 
@@ -171,6 +172,8 @@ export function FilterDrawer({
 						onChange={(v) => set("lang", v)}
 					/>
 				</div>
+
+				<ReaderControlsSection />
 
 				<div className="border-t border-border-subtle pt-4 [&_aside]:w-full">
 					<Sidebar onFilterChange={onSidebarFilters} />

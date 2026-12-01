@@ -1,8 +1,10 @@
 import {
 	Bookmark,
 	CheckCircle2,
+	Clock,
 	Copy,
 	ExternalLink,
+	MoreHorizontal,
 	Send,
 	Sparkles,
 	ThumbsDown,
@@ -11,9 +13,12 @@ import {
 import { useEffect, useState } from "react";
 import { useBookmarks } from "../../hooks/useBookmarks";
 import type { CoverageLink } from "../../hooks/useNews";
+import { useReaderControls } from "../../hooks/useReaderControls";
 import { useReadingHistory } from "../../hooks/useReadingHistory";
 import { sendArticleToTelegram } from "../../services/telegramService";
+import { CardReaderMenu } from "./CardReaderMenu";
 import { CoverImage } from "./CoverImage";
+import { Highlight } from "./Highlight";
 import { SourceStack } from "./SourceStack";
 
 interface NewsCardProps {
@@ -31,6 +36,8 @@ interface NewsCardProps {
 	sourceCount?: number;
 	alsoIn?: CoverageLink[];
 	variant?: "compact" | "standard" | "featured";
+	/** Search terms to light up in the title and excerpt. */
+	highlight?: string;
 	onBookmark?: (id: string) => void;
 	onShare?: (id: string) => void;
 	onSummarize?: (id: string) => void;
@@ -72,12 +79,16 @@ export function NewsCard({
 	sourceCount = 1,
 	alsoIn = [],
 	variant = "standard",
+	highlight,
 	onShare,
 	onSummarize,
 }: NewsCardProps) {
 	const { toggle, isBookmarked } = useBookmarks();
 	const { wasRead } = useReadingHistory();
+	const { isReadLater, toggleReadLater } = useReaderControls();
+	const [menuOpen, setMenuOpen] = useState(false);
 	const bookmarked = isBookmarked(id);
+	const later = isReadLater(id);
 	const read = wasRead(id);
 
 	const [reaction, setReaction] = useState<"like" | "dislike" | null>(() => {
@@ -196,7 +207,7 @@ export function NewsCard({
 						onClick={() => onSummarize?.(id)}
 						className="text-left transition-colors hover:text-accent-primary"
 					>
-						{title}
+						<Highlight text={title} query={highlight} />
 					</button>
 				</h3>
 
@@ -204,7 +215,7 @@ export function NewsCard({
 					<p
 						className={`text-sm leading-relaxed text-text-secondary ${featured ? "line-clamp-3" : "line-clamp-2"}`}
 					>
-						{excerpt}
+						<Highlight text={excerpt} query={highlight} />
 					</p>
 				)}
 
@@ -284,6 +295,18 @@ export function NewsCard({
 							className={`h-3.5 w-3.5 ${bookmarked ? "fill-current" : ""}`}
 						/>
 					</button>
+					<button
+						type="button"
+						onClick={() => {
+							toggleReadLater(id);
+							flash("later");
+						}}
+						aria-pressed={later}
+						className={`${later ? "!text-accent-primary" : ""} ${pop === "later" ? "pulso-pop" : ""}`}
+						title={later ? "Tirar de ler depois" : "Ler depois"}
+					>
+						<Clock className={`h-3.5 w-3.5 ${later ? "fill-current" : ""}`} />
+					</button>
 					<button type="button" onClick={handleCopyLink} title="Copiar link">
 						{copied ? (
 							<CheckCircle2 className="h-3.5 w-3.5 text-accent-secondary" />
@@ -300,7 +323,17 @@ export function NewsCard({
 					>
 						<ExternalLink className="h-3.5 w-3.5" />
 					</a>
+					<button
+						type="button"
+						onClick={() => setMenuOpen((o) => !o)}
+						aria-expanded={menuOpen}
+						title="Silenciar ou ocultar"
+						aria-label="Mais ações do leitor"
+					>
+						<MoreHorizontal className="h-3.5 w-3.5" />
+					</button>
 				</div>
+				{menuOpen && <CardReaderMenu source={source} category={category} />}
 			</div>
 		</article>
 	);
