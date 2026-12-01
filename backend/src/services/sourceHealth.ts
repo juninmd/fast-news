@@ -1,3 +1,4 @@
+import { config } from "../config/env.js";
 import { query } from "../database/client.js";
 
 /** Failures in a row before a feed stops being fetched on every run. */
@@ -50,6 +51,39 @@ export function sanitizeError(message: string): string {
 		.slice(0, 200);
 }
 
+/** True only on the failure that crosses the threshold: one alert per outage. */
+export function shouldAlert(
+	failures: number,
+	threshold = config.sourceAlertAfterFailures,
+): boolean {
+	return threshold > 0 && failures === threshold;
+}
+
+/** Telegram alert for a feed that keeps failing; best effort, never breaks ingestion. */
+export async function alertSourceDown(
+	url: string,
+	failures: number,
+	error: string,
+): Promise<void> {
+	if (
+		!config.telegramEnabled ||
+		!config.telegramBotToken ||
+		!config.telegramChatIds.length
+	)
+		return;
+	const text = `⚠️ Fonte fora do ar após ${failures} falhas seguidas\n${url}\n${sanitizeError(error)}`;
+	try {
+		const { getBot } = await import("./telegram.js");
+		await Promise.all(
+			config.telegramChatIds.map((id) =>
+				getBot().telegram.sendMessage(id, text),
+			),
+		);
+	} catch (err) {
+		console.warn("[sourceHealth] alert failed:", (err as Error).message);
+	}
+}
+
 export async function recordFeedResult(
 	url: string,
 	ok: boolean,
@@ -78,6 +112,8 @@ export async function recordFeedResult(
 			[url, sanitizeError(error ?? "unknown error")],
 		);
 		const failures = res.rows[0]?.consecutive_failures ?? 0;
+		if (shouldAlert(failures))
+			await alertSourceDown(url, failures, error ?? "unknown error");
 		const delay = quarantineMs(failures);
 		if (delay > 0) {
 			await query(

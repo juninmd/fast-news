@@ -9,6 +9,7 @@ import { editionsRouter } from "./routes/editions.js";
 import { feedsRouter } from "./routes/feeds.js";
 import { financialRouter } from "./routes/financial.js";
 import { newsRouter } from "./routes/news.js";
+import { pushRouter } from "./routes/push.js";
 import { ragRouter } from "./routes/rag.js";
 import { sourcesRouter } from "./routes/sources.js";
 import { storiesRouter } from "./routes/stories.js";
@@ -36,6 +37,7 @@ export function createApp(): express.Application {
 	app.use("/api/telegram", forwardAsyncErrors(telegramRouter));
 	app.use("/api/sources", forwardAsyncErrors(sourcesRouter));
 	app.use("/api/translate", forwardAsyncErrors(translateRouter));
+	app.use("/api/push", forwardAsyncErrors(pushRouter));
 	// feed.xml, feed.json, digests/*, podcast.xml
 	app.use("/api", forwardAsyncErrors(feedsRouter));
 

@@ -39,6 +39,22 @@ export const config = {
 			.filter(Boolean),
 	},
 
+	// Web Push (VAPID). Both keys unset = disabled. Generate: `npx web-push generate-vapid-keys`.
+	webPush: {
+		publicKey: optional("VAPID_PUBLIC_KEY", ""),
+		privateKey: optional("VAPID_PRIVATE_KEY", ""),
+		subject: optional("VAPID_SUBJECT", ""),
+		// Only articles scored at least this by the relevance pass are pushed (0-10).
+		minRelevance: parseInt(optional("PUSH_MIN_RELEVANCE", "9"), 10),
+		maxPerRun: parseInt(optional("PUSH_MAX_PER_RUN", "3"), 10),
+	},
+
+	// Consecutive feed failures that trigger one Telegram alert per outage. 0 disables.
+	sourceAlertAfterFailures: parseInt(
+		optional("SOURCE_ALERT_AFTER_FAILURES", "5"),
+		10,
+	),
+
 	// WebSub (PubSubHubbub): ping the hub when new articles land so subscribers are pushed.
 	websub: {
 		hubUrl: optional("WEBSUB_HUB_URL", ""),
