@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 const KEY = "fn_history";
+export const HISTORY_LIMIT = 300;
 
 interface HistoryEntry {
 	id: string;
@@ -49,7 +50,7 @@ export function useReadingHistory() {
 			[
 				{ id, title, readAt: Date.now() },
 				...getSnapshot().filter((h) => h.id !== id),
-			].slice(0, 50),
+			].slice(0, HISTORY_LIMIT),
 		);
 	}, []);
 
