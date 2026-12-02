@@ -12,13 +12,23 @@ export function Meta({ children }: { children: React.ReactNode }) {
 	);
 }
 
+export function ReadBadge() {
+	return (
+		<span className="rounded border border-border-subtle px-1.5 font-mono text-[11px] uppercase tracking-wider">
+			lida
+		</span>
+	);
+}
+
 /** One story in the feed: text first, small square photo on the right. */
 export function StoryRow({
 	article,
 	onOpen,
+	read = false,
 }: {
 	article: MobileArticle;
 	onOpen: (a: MobileArticle) => void;
+	read?: boolean;
 }) {
 	const sources = article.sourceCount ?? 1;
 	return (
@@ -32,10 +42,20 @@ export function StoryRow({
 					{article.category} · {short(article.source)}
 					{sources > 1 ? ` · ${sources} fontes` : ""} ·{" "}
 					{timeAgoShort(article.publishedAt)}
+					{read && (
+						<span className="ml-1.5">
+							<ReadBadge />
+						</span>
+					)}
 				</Meta>
-				<p className="mt-1 line-clamp-3 text-base font-semibold leading-snug text-text-primary">
+				<p
+					className={`mt-1 line-clamp-3 text-base font-semibold leading-snug ${
+						read ? "text-text-secondary opacity-70" : "text-text-primary"
+					}`}
+				>
 					{article.title}
 				</p>
+				{read && <span className="sr-only"> (lida)</span>}
 			</div>
 			<CoverImage
 				src={article.imageUrl}

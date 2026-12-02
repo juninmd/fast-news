@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CoverImage } from "../components/NeoEditorial/CoverImage";
 import { useNews } from "../hooks/useNews";
+import { useReadingHistory } from "../hooks/useReadingHistory";
 import { useTopNews } from "../hooks/useTopNews";
 import { timeAgoShort } from "../utils/format";
 import {
 	activeFilterCount,
-	DEFAULT_FILTERS,
 	type FeedFilters,
 	FiltersSheet,
+	loadFilters,
+	saveFilters,
 } from "./FiltersSheet";
 import { FilterIcon, SearchIcon, SunIcon } from "./Icons";
-import { Meta, RowSkeleton, StoryRow } from "./StoryRow";
+import { Meta, ReadBadge, RowSkeleton, StoryRow } from "./StoryRow";
 import { fromTop, type MobileArticle } from "./types";
 import { useSentinel } from "./useSentinel";
 
@@ -47,9 +49,11 @@ function SourceDots({ names }: { names: string[] }) {
 function Lead({
 	article,
 	onOpen,
+	read = false,
 }: {
 	article: MobileArticle;
 	onOpen: (a: MobileArticle) => void;
+	read?: boolean;
 }) {
 	const others = article.alsoIn ?? [];
 	const total = article.sourceCount ?? others.length + 1;
@@ -73,8 +77,13 @@ function Lead({
 				<Meta>
 					· {article.category} · {timeAgoShort(article.publishedAt)}
 				</Meta>
+				{read && <ReadBadge />}
 			</div>
-			<h2 className="mt-1.5 font-display text-[23px] font-semibold leading-[1.25] text-text-primary">
+			<h2
+				className={`mt-1.5 font-display text-[23px] font-semibold leading-[1.25] ${
+					read ? "text-text-secondary opacity-70" : "text-text-primary"
+				}`}
+			>
 				{article.title}
 			</h2>
 			{total > 1 && (
@@ -101,8 +110,9 @@ export function TodayScreen({
 	onSearch: () => void;
 }) {
 	const [category, setCategory] = useState("Todas");
-	const [filters, setFilters] = useState<FeedFilters>(DEFAULT_FILTERS);
+	const [filters, setFilters] = useState<FeedFilters>(loadFilters);
 	const [sheet, setSheet] = useState(false);
+	const { wasRead } = useReadingHistory();
 	const { articles: top } = useTopNews();
 	const { articles, loading, error, refetch, loadMore, hasMore } = useNews({
 		category,
@@ -113,8 +123,17 @@ export function TodayScreen({
 	});
 	const sentinel = useSentinel(loadMore);
 
+	useEffect(() => {
+		saveFilters(filters);
+	}, [filters]);
+
 	const lead = category === "Todas" && top[0] ? fromTop(top[0]) : undefined;
-	const rest = articles.filter((a) => a.id !== lead?.id);
+	const leadRead = lead ? wasRead(lead.id) : false;
+	const visibleLead = filters.hideRead && leadRead ? undefined : lead;
+	const rest = articles.filter(
+		(a) => a.id !== lead?.id && !(filters.hideRead && wasRead(a.id)),
+	);
+	const visibleCount = (visibleLead ? 1 : 0) + rest.length;
 	const filterCount = activeFilterCount(filters);
 	const date = new Date().toLocaleDateString("pt-BR", {
 		weekday: "short",
@@ -193,13 +212,22 @@ export function TodayScreen({
 			</header>
 
 			<div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-3">
-				{lead && <Lead article={lead} onOpen={onOpen} />}
+				{visibleLead && (
+					<Lead article={visibleLead} onOpen={onOpen} read={leadRead} />
+				)}
 
-				<div className={lead ? "mt-4 border-t border-border-subtle" : ""}>
+				<div
+					className={visibleLead ? "mt-4 border-t border-border-subtle" : ""}
+				>
 					{loading && articles.length === 0
 						? Array.from({ length: 6 }).map((_, i) => <RowSkeleton key={i} />)
 						: rest.map((a) => (
-								<StoryRow key={a.id} article={a} onOpen={onOpen} />
+								<StoryRow
+									key={a.id}
+									article={a}
+									onOpen={onOpen}
+									read={wasRead(a.id)}
+								/>
 							))}
 				</div>
 
@@ -218,11 +246,13 @@ export function TodayScreen({
 					</div>
 				)}
 
-				{!loading && !error && articles.length === 0 && (
-					<p className="py-12 text-center text-sm text-text-secondary">
-						Nenhuma notícia com esses filtros.
-					</p>
-				)}
+				{!loading &&
+					!error &&
+					(articles.length === 0 || (visibleCount === 0 && !hasMore)) && (
+						<p className="py-12 text-center text-sm text-text-secondary">
+							Nenhuma notícia com esses filtros.
+						</p>
+					)}
 
 				{hasMore && articles.length > 0 && (
 					<div ref={sentinel} className="py-6">

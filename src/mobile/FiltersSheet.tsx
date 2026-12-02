@@ -5,6 +5,7 @@ export interface FeedFilters {
 	politicalBias: string;
 	excludeMilitant: boolean;
 	group: boolean;
+	hideRead: boolean;
 }
 
 export const DEFAULT_FILTERS: FeedFilters = {
@@ -12,14 +13,58 @@ export const DEFAULT_FILTERS: FeedFilters = {
 	politicalBias: "all",
 	excludeMilitant: false,
 	group: true,
+	hideRead: false,
 };
+
+const FILTERS_KEY = "fn_mobile_filters";
+
+/** Reads the saved feed filters, falling back to defaults for missing or invalid fields. */
+export function loadFilters(): FeedFilters {
+	try {
+		const saved: unknown = JSON.parse(
+			localStorage.getItem(FILTERS_KEY) ?? "null",
+		);
+		if (!saved || typeof saved !== "object") return { ...DEFAULT_FILTERS };
+		const f = saved as Record<string, unknown>;
+		return {
+			minCredibility:
+				typeof f.minCredibility === "number" &&
+				Number.isFinite(f.minCredibility)
+					? f.minCredibility
+					: DEFAULT_FILTERS.minCredibility,
+			politicalBias:
+				typeof f.politicalBias === "string"
+					? f.politicalBias
+					: DEFAULT_FILTERS.politicalBias,
+			excludeMilitant:
+				typeof f.excludeMilitant === "boolean"
+					? f.excludeMilitant
+					: DEFAULT_FILTERS.excludeMilitant,
+			group: typeof f.group === "boolean" ? f.group : DEFAULT_FILTERS.group,
+			hideRead:
+				typeof f.hideRead === "boolean" ? f.hideRead : DEFAULT_FILTERS.hideRead,
+		};
+	} catch {
+		return { ...DEFAULT_FILTERS };
+	}
+}
+
+/** Persists the feed filters without ever throwing on blocked/full storage. */
+export function saveFilters(f: FeedFilters): void {
+	try {
+		localStorage.setItem(FILTERS_KEY, JSON.stringify(f));
+	} catch {
+		// storage blocked or full: filters last until the tab closes
+	}
+}
 
 export function activeFilterCount(f: FeedFilters): number {
 	return (
 		(f.minCredibility > 0 ? 1 : 0) +
 		(f.politicalBias !== "all" ? 1 : 0) +
 		(f.excludeMilitant ? 1 : 0) +
-		(f.group ? 0 : 1)
+		(f.group ? 0 : 1) +
+		(f.hideRead ? 1 : 0)
 	);
 }
 
@@ -161,6 +206,11 @@ export function FiltersSheet({
 						label="Ocultar panfletário/militante"
 						checked={filters.excludeMilitant}
 						onChange={(excludeMilitant) => set({ excludeMilitant })}
+					/>
+					<Toggle
+						label="Ocultar já lidas"
+						checked={filters.hideRead}
+						onChange={(hideRead) => set({ hideRead })}
 					/>
 				</div>
 
