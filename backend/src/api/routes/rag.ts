@@ -7,12 +7,15 @@ import { cacheGet, cacheSet } from "../../services/cache.js";
 
 export const ragRouter: Router = Router();
 
+/** NaN, zero and negative limits fall back instead of reaching SQL LIMIT. */
+function boundedLimit(raw: unknown, fallback: number, max: number): number {
+	const n = Number.parseInt(String(raw ?? ""), 10);
+	return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : fallback;
+}
+
 ragRouter.get("/search", async (req: Request, res: Response) => {
 	const q = (req.query["q"] as string)?.trim();
-	const limit = Math.min(
-		parseInt((req.query["limit"] as string) ?? "10", 10),
-		50,
-	);
+	const limit = boundedLimit(req.query["limit"], 10, 50);
 
 	if (!q || q.length < 3)
 		return res.status(400).json({ error: "Query muito curta (min 3 chars)" });
@@ -110,10 +113,7 @@ ragRouter.get("/stats", (_req: Request, res: Response) => {
 });
 
 ragRouter.get("/export", (req: Request, res: Response) => {
-	const limit = Math.min(
-		parseInt((req.query["limit"] as string) ?? "5000", 10),
-		10000,
-	);
+	const limit = boundedLimit(req.query["limit"], 5000, 10000);
 	const format = (req.query["format"] as string) ?? "json";
 
 	const data = exportForRAG(limit);
