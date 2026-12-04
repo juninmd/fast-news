@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FEED_SOURCES, fetchNews } from "./newsService";
+import { FEED_SOURCES, fetchNews, fetchTrendingTopics } from "./newsService";
 
 // Mocking the global fetch
 // eslint-disable-next-line no-undef
@@ -254,5 +254,28 @@ describe("newsService", () => {
 			expect(typeof source.category).toBe("string");
 			expect(source.url.startsWith("http")).toBe(true);
 		});
+	});
+});
+
+describe("api key na URL do rss2json", () => {
+	it("codifica caracteres reservados da chave em fetchNews", async () => {
+		global.fetch.mockReset();
+		global.fetch.mockResolvedValue({
+			json: async () => ({ status: "error" }),
+		});
+		await fetchNews([{ url: "http://s.com/rss", category: "Tech" }], "a&b=c");
+		const url = global.fetch.mock.calls[0][0];
+		expect(url).toContain("&api_key=a%26b%3Dc");
+		expect(url).not.toContain("&b=c");
+	});
+
+	it("codifica caracteres reservados da chave em fetchTrendingTopics", async () => {
+		global.fetch.mockReset();
+		global.fetch.mockResolvedValue({
+			json: async () => ({ status: "error" }),
+		});
+		await fetchTrendingTopics("a&b=c");
+		const url = global.fetch.mock.calls[0][0];
+		expect(url).toContain("&api_key=a%26b%3Dc");
 	});
 });
