@@ -10,5 +10,9 @@ export function getBookmarks() {
 }
 
 export function saveBookmarks(bookmarks) {
-	localStorage.setItem(STORAGE_KEY, JSON.stringify(bookmarks));
+	try {
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(bookmarks));
+	} catch {
+		// storage blocked or full: the save is lost, the click must not crash
+	}
 }
