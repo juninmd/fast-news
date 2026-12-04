@@ -15,6 +15,7 @@ import {
 	searchNewsTool,
 	summarizeArticleTool,
 } from "./tools/newsp.js";
+import { filterSources, SOURCES } from "./tools/sources.js";
 
 const server = new Server(
 	{ name: "fast-news-mcp", version: "0.1.0" },
@@ -154,23 +155,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 							text: JSON.stringify(
 								{
 									success: true,
-									sources: [
-										{
-											name: "GitHub Blog",
-											category: "Big Techs",
-											company: "GitHub",
-										},
-										{
-											name: "OpenAI Blog",
-											category: "AI Frontier",
-											company: "OpenAI",
-										},
-										{
-											name: "Steam News",
-											category: "Gaming",
-											company: "Steam",
-										},
-									],
+									sources: filterSources(SOURCES, { category, company }),
 									filters: { category, company },
 								},
 								null,
