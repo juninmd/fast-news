@@ -8,7 +8,9 @@ import { cacheGet, cacheSet } from "../../services/cache.js";
 export const ragRouter: Router = Router();
 
 ragRouter.get("/search", async (req: Request, res: Response) => {
-	const q = (req.query["q"] as string)?.trim();
+	// A repeated ?q=a&q=b arrives as an array, which has no trim().
+	const rawQ = req.query["q"];
+	const q = typeof rawQ === "string" ? rawQ.trim() : "";
 	const limit = Math.min(
 		parseInt((req.query["limit"] as string) ?? "10", 10),
 		50,
