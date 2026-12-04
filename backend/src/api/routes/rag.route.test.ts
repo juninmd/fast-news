@@ -1,6 +1,14 @@
 import type { AddressInfo } from "node:net";
 import express from "express";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 
 const searchArticles = vi.fn(async () => ({ mode: "text", items: [] }));
 vi.mock("../../services/articleSearch.js", () => ({ searchArticles }));
