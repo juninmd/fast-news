@@ -739,7 +739,7 @@ const fetchWithConcurrency = async (sources, apiKey) => {
 		const chunk = sources.slice(i, i + BATCH_LIMIT);
 		const promises = chunk.map((source) => {
 			let url = `${RSS2JSON_API}${encodeURIComponent(source.url)}`;
-			if (apiKey) url += `&api_key=${apiKey}`;
+			if (apiKey) url += `&api_key=${encodeURIComponent(apiKey)}`;
 
 			return fetch(url)
 				.then((res) => res.json())
@@ -803,7 +803,7 @@ export const fetchTrendingTopics = async (apiKey = null) => {
 		"https://news.google.com/rss?hl=pt-BR&gl=BR&ceid=BR:pt-419";
 	try {
 		let url = `${RSS2JSON_API}${encodeURIComponent(TRENDS_URL)}`;
-		if (apiKey) url += `&api_key=${apiKey}`;
+		if (apiKey) url += `&api_key=${encodeURIComponent(apiKey)}`;
 
 		const res = await fetch(url);
 		const data = await res.json();
