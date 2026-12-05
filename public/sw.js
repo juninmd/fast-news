@@ -98,21 +98,24 @@ self.addEventListener("fetch", (event) => {
 
 // Web Push: payload {title, body, url} vindo do backend (services/webPush.ts).
 self.addEventListener("push", (event) => {
+	event.waitUntil(showPush(event.data));
+});
+
+async function showPush(payload) {
 	let data = {};
 	try {
-		data = event.data ? event.data.json() : {};
+		data = payload ? payload.json() : {};
 	} catch {
-		data = { body: event.data?.text() };
+		// text() is async: store the resolved string, not a Promise.
+		data = { body: payload ? await payload.text() : "" };
 	}
-	event.waitUntil(
-		self.registration.showNotification(data.title || "Fast News", {
-			body: data.body || "",
-			icon: "/icons/icon-192.png",
-			badge: "/icons/icon-192.png",
-			data: { url: data.url || "/" },
-		}),
-	);
-});
+	return self.registration.showNotification(data.title || "Fast News", {
+		body: data.body || "",
+		icon: "/icons/icon-192.png",
+		badge: "/icons/icon-192.png",
+		data: { url: data.url || "/" },
+	});
+}
 
 self.addEventListener("notificationclick", (event) => {
 	event.notification.close();

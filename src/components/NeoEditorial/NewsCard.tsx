@@ -58,9 +58,15 @@ function formatDate(date: Date | string): string {
 
 const REACTIONS_KEY = "newsai_reactions";
 
-function getReactions(): Record<string, "like" | "dislike"> {
+export function getReactions(): Record<string, "like" | "dislike"> {
 	try {
-		return JSON.parse(localStorage.getItem(REACTIONS_KEY) || "{}");
+		const saved: unknown = JSON.parse(
+			localStorage.getItem(REACTIONS_KEY) || "{}",
+		);
+		// "null" or a list parses fine but then crashes on reactions[id].
+		return saved && typeof saved === "object" && !Array.isArray(saved)
+			? (saved as Record<string, "like" | "dislike">)
+			: {};
 	} catch {
 		return {};
 	}

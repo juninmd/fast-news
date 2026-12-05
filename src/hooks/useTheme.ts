@@ -5,8 +5,12 @@ type Theme = "light" | "dark";
 export function useTheme() {
 	const [theme, setTheme] = useState<Theme>(() => {
 		if (typeof window !== "undefined") {
-			const stored = localStorage.getItem("theme") as Theme;
-			if (stored) return stored;
+			try {
+				const stored = localStorage.getItem("theme") as Theme;
+				if (stored) return stored;
+			} catch {
+				// storage blocked: fall back to the default theme
+			}
 			return "dark";
 		}
 		return "dark";
@@ -14,7 +18,11 @@ export function useTheme() {
 
 	useEffect(() => {
 		const root = document.documentElement;
-		localStorage.setItem("theme", theme);
+		try {
+			localStorage.setItem("theme", theme);
+		} catch {
+			// a blocked write must not stop the theme from applying
+		}
 
 		if (theme === "dark") {
 			root.classList.add("dark");

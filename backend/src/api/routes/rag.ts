@@ -14,7 +14,9 @@ function boundedLimit(raw: unknown, fallback: number, max: number): number {
 }
 
 ragRouter.get("/search", async (req: Request, res: Response) => {
-	const q = (req.query["q"] as string)?.trim();
+	// A repeated ?q=a&q=b arrives as an array, which has no trim().
+	const rawQ = req.query["q"];
+	const q = typeof rawQ === "string" ? rawQ.trim() : "";
 	const limit = boundedLimit(req.query["limit"], 10, 50);
 
 	if (!q || q.length < 3)
