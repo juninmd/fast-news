@@ -93,10 +93,12 @@ export const useLocalStorage = <T>(
 
 	const setValue = (value: T | ((prev: T) => T)) => {
 		try {
-			const valueToStore =
-				value instanceof Function ? value(storedValue) : value;
-			setStoredValue(valueToStore);
-			localStorage.setItem(key, JSON.stringify(valueToStore));
+			// Functional updates read the latest state, not this render's closure.
+			setStoredValue((prev) => {
+				const valueToStore = value instanceof Function ? value(prev) : value;
+				localStorage.setItem(key, JSON.stringify(valueToStore));
+				return valueToStore;
+			});
 		} catch (error) {
 			console.warn(`Error setting localStorage key "${key}":`, error);
 		}
