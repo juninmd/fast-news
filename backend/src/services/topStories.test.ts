@@ -124,3 +124,18 @@ describe("leadScore", () => {
 		expect(out[0]?.id).toBe("a2");
 	});
 });
+
+describe("uniqueSources com artigo sem data", () => {
+	it("ordena artigo sem data por último, sem NaN", () => {
+		const out = uniqueSources([
+			member({ id: "undated", source: "G1", published_at: null }),
+			member({
+				id: "dated",
+				source: "G2",
+				published_at: "2026-10-19T09:00:00Z",
+			}),
+		]);
+		expect(out.map((s) => s.id)).toEqual(["dated", "undated"]);
+		expect(out[1]?.publishedAt).toBeNull();
+	});
+});
