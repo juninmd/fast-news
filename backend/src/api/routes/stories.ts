@@ -9,11 +9,14 @@ import {
 export const storiesRouter: Router = Router();
 
 // GET /api/stories — list active stories
+/** NaN, zero and negative limits fall back instead of reaching SQL LIMIT. */
+function storyLimit(raw: unknown): number {
+	const n = Number.parseInt(String(raw ?? ""), 10);
+	return Number.isFinite(n) && n >= 1 ? Math.min(n, 50) : 20;
+}
+
 storiesRouter.get("/", async (req: Request, res: Response) => {
-	const limit = Math.min(
-		parseInt((req.query["limit"] as string) ?? "20", 10),
-		50,
-	);
+	const limit = storyLimit(req.query["limit"]);
 	const category = Array.isArray(req.query["category"])
 		? (req.query["category"] as string[])[0]
 		: (req.query["category"] as string | undefined);
