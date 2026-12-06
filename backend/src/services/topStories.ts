@@ -21,7 +21,7 @@ export interface MemberRow {
 	outlet?: string | null;
 	category: string;
 	company: string | null;
-	published_at: string;
+	published_at: string | null;
 	image_url: string | null;
 	importance_score: number | null;
 	fake_news_score: number | null;
@@ -34,7 +34,7 @@ export interface StorySource {
 	source: string;
 	title: string;
 	url: string;
-	publishedAt: string;
+	publishedAt: string | null;
 }
 
 /** Plain-text excerpt for feeds that ship HTML inside `content`. */
@@ -55,11 +55,16 @@ export function toExcerpt(text: string | null | undefined, max = 240): string {
 }
 
 /** One entry per outlet, newest first. */
+/** Undated rows sort as oldest, so they never lead a story. */
+function publishedMs(m: { published_at: string | null }): number {
+	return m.published_at ? Date.parse(m.published_at) : 0;
+}
+
 export function uniqueSources(members: MemberRow[]): StorySource[] {
 	const seen = new Set<string>();
 	const out: StorySource[] = [];
 	for (const m of [...members].sort(
-		(a, b) => Date.parse(b.published_at) - Date.parse(a.published_at),
+		(a, b) => publishedMs(b) - publishedMs(a),
 	)) {
 		const outlet = m.outlet ?? m.source;
 		if (seen.has(outlet)) continue;
@@ -112,16 +117,13 @@ export function composeTopStories(
 			if (list.length === 0) return null;
 			const lead = [...list].sort(
 				(a, b) =>
-					leadScore(b) - leadScore(a) ||
-					Date.parse(b.published_at) - Date.parse(a.published_at),
+					leadScore(b) - leadScore(a) || publishedMs(b) - publishedMs(a),
 			)[0] as MemberRow;
 			const image =
 				lead.image_url ??
 				list
 					.slice()
-					.sort(
-						(a, b) => Date.parse(b.published_at) - Date.parse(a.published_at),
-					)
+					.sort((a, b) => publishedMs(b) - publishedMs(a))
 					.find((m) => m.image_url)?.image_url ??
 				null;
 			const sources = uniqueSources(list);

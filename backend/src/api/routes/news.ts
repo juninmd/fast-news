@@ -312,13 +312,18 @@ newsRouter.get("/top", async (_req: Request, res: Response) => {
 				)
 			: { rows: [] as MemberRow[] };
 
-		const iso = (v: unknown) => new Date(v as string).toISOString();
+		const iso = (v: string) => new Date(v).toISOString();
+		// new Date(null) is the epoch: an undated article must stay null, not 1970.
+		const isoOrNull = (v: string | null) => (v ? iso(v) : null);
 		const data = composeTopStories(
 			stories.rows.map((r) => ({
 				...r,
 				last_updated_at: iso(r.last_updated_at),
 			})),
-			members.rows.map((m) => ({ ...m, published_at: iso(m.published_at) })),
+			members.rows.map((m) => ({
+				...m,
+				published_at: isoOrNull(m.published_at),
+			})),
 		);
 		const response = { data };
 		await cacheSet("news:top", response, 300);
