@@ -313,6 +313,8 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   auth TEXT NOT NULL,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+-- 'app' = main PWA (top stories); 'edition' = O Fio site (new editions).
+ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS channel TEXT NOT NULL DEFAULT 'app';
 -- Articles already pushed, so a re-run never notifies twice.
 ALTER TABLE news_articles ADD COLUMN IF NOT EXISTS push_sent_at TIMESTAMPTZ DEFAULT NULL;
 

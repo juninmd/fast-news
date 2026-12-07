@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitepress";
 import { searchableMarkdown } from "./searchIndex";
 
+// head URLs are not prefixed by VitePress, so they are built from the base here.
+const BASE = process.env["VITEPRESS_BASE"] ?? "/fast-news/";
 const here = dirname(fileURLToPath(import.meta.url));
 const SLUG = /^(\d{4}-\d{2})-\d{2}-(manha|meiodia|tarde|noite|especial)\.md$/;
 const KIND_LABEL: Record<string, string> = {
@@ -62,11 +64,23 @@ export default defineConfig({
 	title: "O Fio",
 	description:
 		"Arquivo do jornal O Fio: cada edição do fast-news vira um artigo para reler depois.",
-	base: process.env["VITEPRESS_BASE"] ?? "/fast-news/",
+	base: BASE,
 	ignoreDeadLinks: true,
 	cleanUrls: true,
 	// Remote news photos: many CDNs block hotlinks that carry a Referer.
-	head: [["meta", { name: "referrer", content: "no-referrer" }]],
+	head: [
+		["meta", { name: "referrer", content: "no-referrer" }],
+		["link", { rel: "manifest", href: `${BASE}manifest.webmanifest` }],
+		["link", { rel: "icon", type: "image/svg+xml", href: `${BASE}icon.svg` }],
+		[
+			"link",
+			{ rel: "apple-touch-icon", href: `${BASE}icons/apple-touch-icon.png` },
+		],
+		["meta", { name: "theme-color", content: "#0f0f0f" }],
+		["meta", { name: "mobile-web-app-capable", content: "yes" }],
+		["meta", { name: "apple-mobile-web-app-capable", content: "yes" }],
+		["meta", { name: "apple-mobile-web-app-title", content: "O Fio" }],
+	],
 	lastUpdated: true,
 	srcExclude: ["**/README.md"],
 	themeConfig: {
