@@ -19,8 +19,13 @@ vi.mock("../config/env.js", () => ({
 	},
 }));
 
-const { isAllowedEndpoint, parseSubscription, sendPushToAll, pushTopStories } =
-	await import("./webPush.js");
+const {
+	isAllowedEndpoint,
+	parseChannel,
+	parseSubscription,
+	sendPushToAll,
+	pushTopStories,
+} = await import("./webPush.js");
 
 const keys = { p256dh: "A".repeat(20), auth: "B".repeat(20) };
 
@@ -98,5 +103,21 @@ describe("pushTopStories", () => {
 	it("does nothing without articles", async () => {
 		expect(await pushTopStories([])).toBe(0);
 		expect(query).not.toHaveBeenCalled();
+	});
+});
+
+describe("channels", () => {
+	it("only the edition channel is opt-in; anything else is the app", () => {
+		expect(parseChannel("edition")).toBe("edition");
+		expect(parseChannel("app")).toBe("app");
+		expect(parseChannel("x; DROP")).toBe("app");
+		expect(parseChannel(undefined)).toBe("app");
+	});
+
+	it("sends only to subscribers of the requested channel", async () => {
+		query.mockResolvedValueOnce({ rows: [] });
+		await sendPushToAll({ title: "t", body: "b", url: "u" }, "edition");
+		expect(query.mock.calls[0]![0]).toContain("WHERE channel = $1");
+		expect(query.mock.calls[0]![1]).toEqual(["edition"]);
 	});
 });

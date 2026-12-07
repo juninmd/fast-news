@@ -2,6 +2,12 @@ import webpush from "web-push";
 import { config } from "../config/env.js";
 import { query } from "../database/client.js";
 
+export type PushChannel = "app" | "edition";
+
+export function parseChannel(raw: unknown): PushChannel {
+	return raw === "edition" ? "edition" : "app";
+}
+
 export interface PushSubscriptionInput {
 	endpoint: string;
 	keys: { p256dh: string; auth: string };
@@ -49,14 +55,16 @@ export function parseSubscription(body: unknown): PushSubscriptionInput | null {
 /** False when the table is full, so an open endpoint cannot grow it without bound. */
 export async function saveSubscription(
 	sub: PushSubscriptionInput,
+	channel: PushChannel = "app",
 ): Promise<boolean> {
 	const res = await query(
-		`INSERT INTO push_subscriptions (endpoint, p256dh, auth)
-		 SELECT $1, $2, $3
+		`INSERT INTO push_subscriptions (endpoint, p256dh, auth, channel)
+		 SELECT $1, $2, $3, $5
 		 WHERE EXISTS (SELECT 1 FROM push_subscriptions WHERE endpoint = $1)
 		    OR (SELECT COUNT(*) FROM push_subscriptions) < $4
-		 ON CONFLICT (endpoint) DO UPDATE SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth`,
-		[sub.endpoint, sub.keys.p256dh, sub.keys.auth, MAX_SUBSCRIPTIONS],
+		 ON CONFLICT (endpoint) DO UPDATE
+		   SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, channel = EXCLUDED.channel`,
+		[sub.endpoint, sub.keys.p256dh, sub.keys.auth, MAX_SUBSCRIPTIONS, channel],
 	);
 	return (res.rowCount ?? 0) > 0;
 }
@@ -82,9 +90,10 @@ function ensureConfigured(): void {
 	configured = true;
 }
 
-/** Sends to every subscriber; gone endpoints (404/410) are pruned. Never throws. */
+/** Sends to every subscriber of a channel; gone endpoints (404/410) are pruned. Never throws. */
 export async function sendPushToAll(
 	payload: PushPayload,
+	channel: PushChannel = "app",
 ): Promise<{ sent: number; pruned: number }> {
 	if (!isWebPushEnabled()) return { sent: 0, pruned: 0 };
 	try {
@@ -93,7 +102,10 @@ export async function sendPushToAll(
 			endpoint: string;
 			p256dh: string;
 			auth: string;
-		}>(`SELECT endpoint, p256dh, auth FROM push_subscriptions`);
+		}>(
+			`SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE channel = $1`,
+			[channel],
+		);
 		const body = JSON.stringify(payload);
 		let sent = 0;
 		const gone: string[] = [];

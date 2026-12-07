@@ -3,6 +3,7 @@ import { config } from "../../config/env.js";
 import {
 	isAllowedEndpoint,
 	isWebPushEnabled,
+	parseChannel,
 	parseSubscription,
 	removeSubscription,
 	saveSubscription,
@@ -22,7 +23,7 @@ pushRouter.post("/subscribe", async (req: Request, res: Response) => {
 		return res.status(503).json({ error: "Web Push is not configured" });
 	const sub = parseSubscription(req.body);
 	if (!sub) return res.status(400).json({ error: "Invalid subscription" });
-	if (!(await saveSubscription(sub)))
+	if (!(await saveSubscription(sub, parseChannel(req.body?.channel))))
 		return res.status(429).json({ error: "Too many subscriptions" });
 	return res.status(201).json({ ok: true });
 });

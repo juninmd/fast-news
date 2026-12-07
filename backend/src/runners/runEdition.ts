@@ -36,6 +36,7 @@ import {
 import type { Edition } from "../editions/types.js";
 import { editionWindow, isEditionKind } from "../editions/window.js";
 import { notifyAll } from "../services/notifier.js";
+import { sendPushToAll } from "../services/webPush.js";
 
 async function main(): Promise<number> {
 	const mode = process.env["EDITION_DELIVERY_MODE"] ?? "legacy_document";
@@ -156,6 +157,18 @@ async function main(): Promise<number> {
 		}).catch((err: Error) =>
 			console.warn("[Edition] extra channels failed:", err.message),
 		);
+		// Subscribers of the O Fio site (PWA) get the edition headline.
+		if (editionUrl)
+			await sendPushToAll(
+				{
+					title: "O Fio — nova edição",
+					body: edition.draft.manchete.titulo,
+					url: editionUrl,
+				},
+				"edition",
+			).catch((err: Error) =>
+				console.warn("[Edition] web push failed:", err.message),
+			);
 		console.log(
 			`[Edition] Sent ${editionKey(window)} to ${delivered} chat(s), ${Math.round(html.length / 1024)} KB, in ${Date.now() - started}ms`,
 		);

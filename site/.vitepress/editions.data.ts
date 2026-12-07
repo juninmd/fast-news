@@ -4,6 +4,9 @@ export interface EditionEntry {
 	url: string;
 	title: string;
 	description: string;
+	/** YYYY-MM-DD, from the slug. */
+	day: string;
+	kind: string;
 }
 
 declare const data: EditionEntry[];
@@ -34,10 +37,13 @@ function compareEditionUrlsDesc(a: string, b: string): number {
 export default createContentLoader("edicoes/*.md", {
 	transform: (raw): EditionEntry[] =>
 		raw
+			.filter(({ url }) => /\d{4}-\d{2}-\d{2}-[a-z]+$/.test(url))
 			.map(({ url, frontmatter }) => ({
 				url,
 				title: String(frontmatter["title"] ?? url),
 				description: String(frontmatter["description"] ?? ""),
+				day: url.match(/(\d{4}-\d{2}-\d{2})/)?.[1] ?? "",
+				kind: url.match(/-(manha|meiodia|tarde|noite|especial)$/)?.[1] ?? "",
 			}))
 			.sort((a, b) => compareEditionUrlsDesc(a.url, b.url)),
 });
