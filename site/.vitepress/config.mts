@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitepress";
+import { searchableMarkdown } from "./searchIndex";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SLUG = /^(\d{4}-\d{2})-\d{2}-(manha|meiodia|tarde|noite|especial)\.md$/;
@@ -80,6 +81,9 @@ export default defineConfig({
 		search: {
 			provider: "local",
 			options: {
+				// Full editions made the index 140 MB: see searchIndex.ts.
+				_render: (src, env, md) =>
+					md.render(searchableMarkdown(src, env.relativePath), env),
 				translations: {
 					button: { buttonText: "Buscar", buttonAriaLabel: "Buscar" },
 					modal: {

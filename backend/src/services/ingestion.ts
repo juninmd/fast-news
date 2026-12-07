@@ -16,6 +16,7 @@ import {
 	fetchRedditEngagement,
 	redditPostId,
 } from "./engagement.js";
+import { findExistingArticles } from "./existingArticles.js";
 import { normalizeFeedItems, type RawArticle } from "./feedItem.js";
 import { fetchFeedXml, parseFeed } from "./feedParser.js";
 import { outletOf } from "./outlet.js";
@@ -170,18 +171,14 @@ type PreparedArticle = {
 async function prepareArticle(
 	article: RawArticle,
 	ollamaUp: boolean,
+	existingId: (article: RawArticle) => string | undefined,
 ): Promise<PreparedArticle | null> {
 	if (!article.guid || !article.title || !article.url) return null;
 
-	const existing = await query<{ id: string }>(
-		"SELECT id FROM news_articles WHERE guid = $1 OR url = $2 OR canonical_url = $3",
-		[article.guid, article.url, canonicalUrl(article.url)],
-	);
-	if (existing.rowCount && existing.rowCount > 0) {
+	const id = existingId(article);
+	if (id) {
 		// Votes keep growing after the first sighting: refresh them on every pass.
-		const id = existing.rows[0]?.id;
-		if (id && article.engagement)
-			await updateEngagement(id, article.engagement);
+		if (article.engagement) await updateEngagement(id, article.engagement);
 		return null;
 	}
 
@@ -591,13 +588,24 @@ export async function runIngestion(): Promise<IngestionResult> {
 		// batch in a few requests: see embedInBatches for why per-article calls
 		// exhausted the embedding quota.
 		const prepared: PreparedArticle[] = [];
+		// One SELECT for the whole batch instead of one per candidate.
+		let existingId: (article: RawArticle) => string | undefined;
+		try {
+			existingId = await findExistingArticles(candidates, (sql, params) =>
+				query(sql, params),
+			);
+		} catch (err) {
+			// Same outcome as the old per-article failure: these candidates wait for the next run.
+			console.error("[ingestion] dedup lookup failed:", (err as Error).message);
+			continue;
+		}
 		for (const article of candidates) {
 			// The same link can come from two feeds in one run, before either is stored.
 			const key = canonicalUrl(article.url);
 			if (seenThisRun.has(key)) continue;
 			seenThisRun.add(key);
 			try {
-				const item = await prepareArticle(article, ollamaUp);
+				const item = await prepareArticle(article, ollamaUp, existingId);
 				if (item) prepared.push(item);
 			} catch (err) {
 				// One failed lookup must not discard the rest of the batch.
