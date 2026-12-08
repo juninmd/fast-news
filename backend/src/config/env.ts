@@ -23,6 +23,9 @@ export const config = {
 
 	// Mutating admin endpoints (OPML import, source edits). Unset = only open outside production.
 	adminToken: optional("ADMIN_TOKEN", ""),
+	// Endpoint MCP (/mcp) para o megabrain: logins GitHub aceitos, separados por vírgula.
+	// Vazio = endpoint desligado (404).
+	mcpAllowedGithubLogins: optional("MCP_ALLOWED_GITHUB_LOGINS", ""),
 
 	// Push channels (all optional). Telegram stays on its own pipeline.
 	notify: {

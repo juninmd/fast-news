@@ -3,6 +3,9 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { config } from "../config/env.js";
+import { parseAllowedLogins } from "../mcp/githubAuth.js";
+import { createMcpRouter, loopbackApi } from "../mcp/server.js";
 import { forwardAsyncErrors } from "./asyncErrors.js";
 import { healthHandler } from "./health.js";
 import { editionsRouter } from "./routes/editions.js";
@@ -40,6 +43,17 @@ export function createApp(): express.Application {
 	app.use("/api/push", forwardAsyncErrors(pushRouter));
 	// feed.xml, feed.json, digests/*, podcast.xml
 	app.use("/api", forwardAsyncErrors(feedsRouter));
+
+	// MCP (somente leitura) para o megabrain, autenticado com GitHub.
+	const mcpLogins = parseAllowedLogins(config.mcpAllowedGithubLogins);
+	if (mcpLogins.size > 0)
+		app.use(
+			"/mcp",
+			createMcpRouter({
+				allowedLogins: mcpLogins,
+				api: loopbackApi(config.port),
+			}),
+		);
 
 	// Serve static files from frontend build (optional — only when built)
 	const clientPath = path.join(__dirname, "../../client");
