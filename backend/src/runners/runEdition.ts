@@ -104,22 +104,30 @@ async function main(): Promise<number> {
 		}
 
 		let editionUrl: string | undefined;
+		let pagesFailed = false;
 		if (mode === "pages") {
 			const publisher = new GitHubPagesPublisher();
-			if (stored?.publicationStatus === "published" && stored.publicationUrl) {
-				editionUrl = await publisher.verifyPublished(snapshot);
-			} else {
-				try {
+			try {
+				if (
+					stored?.publicationStatus === "published" &&
+					stored.publicationUrl
+				) {
+					editionUrl = await publisher.verifyPublished(snapshot);
+				} else {
 					const publication = await publisher.publish(
 						snapshot,
 						renderEditionMarkdown(edition).markdown,
 					);
 					editionUrl = publication.url;
 					await markSnapshotPublished(key, publication.url, publication.commit);
-				} catch (error) {
-					await markSnapshotPublicationFailed(key);
-					throw error;
 				}
+			} catch (error) {
+				// A broken site build must not silence Telegram: fall back to summary + file.
+				await markSnapshotPublicationFailed(key);
+				pagesFailed = true;
+				console.error(
+					`[Edition] Pages publication failed, sending to Telegram without the site link: ${(error as Error).message}`,
+				);
 			}
 		}
 		const result = await publishEdition(
@@ -175,7 +183,7 @@ async function main(): Promise<number> {
 		for (const [chatId, link] of Object.entries(links)) {
 			console.log(`[Edition] ${chatId}: ${link}`);
 		}
-		return chats.some(([, c]) => c.status !== "full") ? 1 : 0;
+		return pagesFailed || chats.some(([, c]) => c.status !== "full") ? 1 : 0;
 	} catch (err) {
 		if (mode !== "pages_preview" && !delivered) await releaseEdition(window);
 		throw err;
