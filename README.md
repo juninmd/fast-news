@@ -54,6 +54,7 @@ Copie `.env.example` (raiz) e `backend/.env.example` para `.env` e preencha. Nun
 | Grupo | Variáveis |
 |---|---|
 | Servidor | `PORT` (padrão 3001), `PUBLIC_URL`, `ADMIN_TOKEN` |
+| MCP | `MCP_ALLOWED_GITHUB_LOGINS` liga o `/mcp` (somente leitura) para o megabrain |
 | Dados | `DATABASE_URL`, `REDIS_URL`, `VECTOR_STORE`, `QDRANT_URL`, `QDRANT_API_KEY` |
 | IA (LiteLLM) | `OLLAMA_BASE_URL` (URL do LiteLLM), `OLLAMA_API_KEY`, `OLLAMA_MODEL`, `FAST_MODEL`, `ANALYSIS_MODEL`, `OLLAMA_EMBEDDING_MODEL` |
 | Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_IDS`, `TELEGRAM_ENABLED`, `TELEGRAM_BOT_MODE` |
@@ -117,6 +118,7 @@ Tudo abaixo é **sem LLM**, exceto a tradução de títulos (cache permanente + 
 |---|---|
 | Saúde das fontes | Feeds com 3+ falhas seguidas entram em quarentena com backoff (30min → 24h). `GET /api/sources[?status=quarantined]` e painel *Status* |
 | OPML | `GET /api/sources/opml` exporta; `POST /api/sources/opml` importa (`ADMIN_TOKEN`) |
+| MCP | `POST /mcp` (Streamable HTTP, stateless): tools somente leitura (`search_news`, `latest_news`, `get_article`, `top_stories`, `trends`, `list_topics`, `source_health`, `list_editions`) sobre a própria API. Exige `Authorization: Bearer <token GitHub>` de um login em `MCP_ALLOWED_GITHUB_LOGINS`; sem a variável, o endpoint não existe |
 | Escritas | Feeds (`/api/news/feeds/*`), tópicos, `PATCH /api/financial/:id/dismiss` e envio manual ao Telegram exigem `ADMIN_TOKEN` (Bearer ou `x-admin-token`); em produção, sem o segredo, ficam fechadas. O painel pede o token uma vez e guarda no navegador. O webhook do Telegram só aceita updates com o `secret_token` derivado do token do bot. |
 | RSS / JSON Feed | `/api/feed.xml` e `/api/feed.json` (`?scope=ai&category=&minScore=&limit=`), com link WebSub opcional |
 | Digests 4h/dia/semana/mês | `GET /api/digests/{4h,daily,weekly,monthly}?format=json\|md\|txt\|script&scope=ai` — ranking por relevância já gravada + cobertura multi-fonte |
