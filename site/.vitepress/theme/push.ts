@@ -2,7 +2,7 @@ import type { PushFilters } from "./filters";
 
 // Web Push for the static site: subscriptions live in the fast-news backend
 // (same VAPID keys and endpoints as the main app), on the "edition" channel.
-const API = (
+export const API = (
 	import.meta.env.VITE_PUSH_API_URL ??
 	"https://fast-news.antonio-code.duckdns.org"
 ).replace(/\/$/, "");

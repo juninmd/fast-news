@@ -3,6 +3,7 @@ import { withBase } from "vitepress";
 import DefaultTheme from "vitepress/theme";
 import EditionList from "./EditionList.vue";
 import PwaControls from "./PwaControls.vue";
+import ReadingProgress from "./ReadingProgress.vue";
 import ShareButtons from "./ShareButtons.vue";
 
 const { Layout } = DefaultTheme;
@@ -11,6 +12,7 @@ const { Layout } = DefaultTheme;
 <template>
 	<Layout>
 		<template #nav-bar-content-after><PwaControls /></template>
+		<template #doc-before><ReadingProgress /></template>
 		<template #layout-bottom><ShareButtons /></template>
 		<template #home-hero-after>
 			<section class="of-latest" aria-labelledby="of-latest-title">

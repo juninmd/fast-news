@@ -123,6 +123,7 @@ export default defineConfig({
 		nav: [
 			{ text: "Última edição", link: "/ultima" },
 			{ text: "Arquivo", link: "/arquivo" },
+			{ text: "Busca", link: "/busca" },
 		],
 		sidebar: { "/edicoes/": sidebar() },
 		outline: { label: "Nesta edição", level: [2, 3] },

@@ -1,5 +1,6 @@
 import type { Theme } from "vitepress";
 import DefaultTheme from "vitepress/theme";
+import ApiSearch from "./ApiSearch.vue";
 import EditionList from "./EditionList.vue";
 import Layout from "./Layout.vue";
 import "./style.css";
@@ -9,6 +10,7 @@ export default {
 	Layout,
 	enhanceApp({ app }) {
 		app.component("EditionList", EditionList);
+		app.component("ApiSearch", ApiSearch);
 		if (typeof window !== "undefined" && import.meta.env.PROD)
 			registerServiceWorker();
 	},
