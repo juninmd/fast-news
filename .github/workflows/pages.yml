@@ -15,20 +15,22 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  publish:
+  # Runs third-party install scripts, so it never holds a write token.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # "Publicado em" uses git history
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -48,9 +50,29 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=8192
         run: pnpm docs:build
 
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site-dist
+          path: site/.vitepress/dist
+          include-hidden-files: true
+          retention-days: 1
+
+  # Only pushes the built artifact; no dependency code runs here.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: site-dist
+          path: dist
+
       # The branch only holds build output, so it is rewritten on every deploy.
       - name: Push to gh-pages
-        working-directory: site/.vitepress/dist
+        working-directory: dist
         run: |
           touch .nojekyll
           git init -q -b gh-pages

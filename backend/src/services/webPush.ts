@@ -1,6 +1,11 @@
 import webpush from "web-push";
 import { config } from "../config/env.js";
 import { query } from "../database/client.js";
+import {
+	matchesTarget,
+	type PushFilters,
+	type PushTarget,
+} from "./pushFilters.js";
 
 export type PushChannel = "app" | "edition";
 
@@ -56,15 +61,24 @@ export function parseSubscription(body: unknown): PushSubscriptionInput | null {
 export async function saveSubscription(
 	sub: PushSubscriptionInput,
 	channel: PushChannel = "app",
+	filters: PushFilters | null = null,
 ): Promise<boolean> {
 	const res = await query(
-		`INSERT INTO push_subscriptions (endpoint, p256dh, auth, channel)
-		 SELECT $1, $2, $3, $5
+		`INSERT INTO push_subscriptions (endpoint, p256dh, auth, channel, filters)
+		 SELECT $1, $2, $3, $5, $6::jsonb
 		 WHERE EXISTS (SELECT 1 FROM push_subscriptions WHERE endpoint = $1)
 		    OR (SELECT COUNT(*) FROM push_subscriptions) < $4
 		 ON CONFLICT (endpoint) DO UPDATE
-		   SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, channel = EXCLUDED.channel`,
-		[sub.endpoint, sub.keys.p256dh, sub.keys.auth, MAX_SUBSCRIPTIONS, channel],
+		   SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, channel = EXCLUDED.channel,
+		       filters = EXCLUDED.filters`,
+		[
+			sub.endpoint,
+			sub.keys.p256dh,
+			sub.keys.auth,
+			MAX_SUBSCRIPTIONS,
+			channel,
+			filters ? JSON.stringify(filters) : null,
+		],
 	);
 	return (res.rowCount ?? 0) > 0;
 }
@@ -90,10 +104,14 @@ function ensureConfigured(): void {
 	configured = true;
 }
 
-/** Sends to every subscriber of a channel; gone endpoints (404/410) are pruned. Never throws. */
+/**
+ * Sends to every subscriber of a channel; gone endpoints (404/410) are pruned.
+ * With a target, subscribers that chose filters only get what matches. Never throws.
+ */
 export async function sendPushToAll(
 	payload: PushPayload,
 	channel: PushChannel = "app",
+	target?: PushTarget,
 ): Promise<{ sent: number; pruned: number }> {
 	if (!isWebPushEnabled()) return { sent: 0, pruned: 0 };
 	try {
@@ -102,8 +120,9 @@ export async function sendPushToAll(
 			endpoint: string;
 			p256dh: string;
 			auth: string;
+			filters?: PushFilters | null;
 		}>(
-			`SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE channel = $1`,
+			`SELECT endpoint, p256dh, auth, filters FROM push_subscriptions WHERE channel = $1`,
 			[channel],
 		);
 		const body = JSON.stringify(payload);
@@ -111,6 +130,7 @@ export async function sendPushToAll(
 		const gone: string[] = [];
 		await Promise.all(
 			rows.map(async (r) => {
+				if (target && !matchesTarget(r.filters, target)) return;
 				try {
 					await webpush.sendNotification(
 						{ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } },

@@ -36,6 +36,7 @@ import {
 import type { Edition } from "../editions/types.js";
 import { editionWindow, isEditionKind } from "../editions/window.js";
 import { notifyAll } from "../services/notifier.js";
+import { editionPushTarget } from "../services/pushFilters.js";
 import { sendPushToAll } from "../services/webPush.js";
 
 async function main(): Promise<number> {
@@ -174,6 +175,7 @@ async function main(): Promise<number> {
 					url: editionUrl,
 				},
 				"edition",
+				editionPushTarget(edition.draft),
 			).catch((err: Error) =>
 				console.warn("[Edition] web push failed:", err.message),
 			);

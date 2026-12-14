@@ -1,11 +1,15 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitepress";
 import { searchableMarkdown } from "./searchIndex";
+import { buildFeed, type FeedEntry, parseFrontmatter, socialHead } from "./seo";
 
 // head URLs are not prefixed by VitePress, so they are built from the base here.
 const BASE = process.env["VITEPRESS_BASE"] ?? "/fast-news/";
+const SITE_URL = (
+	process.env["SITE_URL"] ?? "https://juninmd.github.io"
+).replace(/\/$/, "");
 const here = dirname(fileURLToPath(import.meta.url));
 const SLUG = /^(\d{4}-\d{2})-\d{2}-(manha|meiodia|tarde|noite|especial)\.md$/;
 const KIND_LABEL: Record<string, string> = {
@@ -71,6 +75,15 @@ export default defineConfig({
 	head: [
 		["meta", { name: "referrer", content: "no-referrer" }],
 		["link", { rel: "manifest", href: `${BASE}manifest.webmanifest` }],
+		[
+			"link",
+			{
+				rel: "alternate",
+				type: "application/rss+xml",
+				title: "O Fio",
+				href: `${BASE}feed.xml`,
+			},
+		],
 		["link", { rel: "icon", type: "image/svg+xml", href: `${BASE}icon.svg` }],
 		[
 			"link",
@@ -82,11 +95,35 @@ export default defineConfig({
 		["meta", { name: "apple-mobile-web-app-title", content: "O Fio" }],
 	],
 	lastUpdated: true,
+	transformHead: ({ pageData, page, content }) =>
+		socialHead({
+			relativePath: page,
+			title: pageData.title,
+			description: pageData.description,
+			html: content,
+			siteUrl: SITE_URL,
+			base: BASE,
+		}),
+	buildEnd: ({ outDir }) => {
+		const dir = resolve(here, "../edicoes");
+		const entries: FeedEntry[] = readdirSync(dir)
+			.filter((f) => SLUG.test(f))
+			.map((f) => {
+				const slug = f.replace(/\.md$/, "");
+				const fm = parseFrontmatter(readFileSync(resolve(dir, f), "utf8"));
+				return { slug, date: slug.slice(0, 10), ...fm };
+			});
+		writeFileSync(
+			resolve(outDir, "feed.xml"),
+			buildFeed(entries, { siteUrl: SITE_URL, base: BASE }),
+		);
+	},
 	srcExclude: ["**/README.md"],
 	themeConfig: {
 		nav: [
 			{ text: "Última edição", link: "/ultima" },
 			{ text: "Arquivo", link: "/arquivo" },
+			{ text: "Busca", link: "/busca" },
 		],
 		sidebar: { "/edicoes/": sidebar() },
 		outline: { label: "Nesta edição", level: [2, 3] },

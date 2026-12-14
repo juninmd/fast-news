@@ -149,6 +149,14 @@ Qualidade do texto: os veículos aparecem pelo nome ("Folha de S.Paulo", não "F
 | Tarde | 15h05 / 15h | 11h até 15h |
 | Noite | 20h05 / 20h | 15h até 20h |
 
+No site, o leitor encontra:
+
+- **Progresso de leitura** por edição (seções marcadas como lidas e "Continuar de…"), guardado só no navegador.
+- **Avisos por assunto**: o botão **Assuntos** ao lado do sino escolhe seções ou palavras; a coluna `push_subscriptions.filters` guarda a escolha e `NULL` mantém o aviso de toda edição. Reversão: `ALTER TABLE push_subscriptions DROP COLUMN filters`.
+- **Compartilhar** cada matéria (âncora do título) e prévia `og:`/`twitter:` por edição. `SITE_URL` (padrão `https://juninmd.github.io`) monta os links absolutos.
+- **Busca** em `/busca`, que consulta `GET /api/news/search` (últimos 30 dias, todas as seções); a busca do topo continua cobrindo só os destaques.
+- **RSS** em `feed.xml` (30 últimas edições), gerado no `buildEnd` do VitePress.
+
 Os quatro horários e `America/Sao_Paulo` conferem com `app-charts/fast-news/cronjobs.yaml` no repositório local de infraestrutura. Isso valida o manifesto versionado, não o estado real do cluster.
 
 ```bash
