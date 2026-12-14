@@ -88,6 +88,35 @@ describe("sendPushToAll", () => {
 	});
 });
 
+describe("edition filters", () => {
+	it("only notifies subscribers whose filters match the edition", async () => {
+		query.mockResolvedValueOnce({
+			rows: [
+				{ endpoint: "https://fcm.googleapis.com/all", ...keys, filters: null },
+				{
+					endpoint: "https://fcm.googleapis.com/crypto",
+					...keys,
+					filters: { sections: ["Cripto"], keywords: [] },
+				},
+				{
+					endpoint: "https://fcm.googleapis.com/sports",
+					...keys,
+					filters: { sections: ["Esportes"], keywords: [] },
+				},
+			],
+		});
+		sendNotification.mockResolvedValue(undefined);
+		const out = await sendPushToAll(
+			{ title: "t", body: "b", url: "u" },
+			"edition",
+			{ sections: ["Cripto"], text: "" },
+		);
+		expect(out.sent).toBe(2);
+		const sent = sendNotification.mock.calls.map((c) => c[0].endpoint);
+		expect(sent).not.toContain("https://fcm.googleapis.com/sports");
+	});
+});
+
 describe("pushTopStories", () => {
 	it("claims articles in SQL (once, capped, credible) before sending", async () => {
 		query

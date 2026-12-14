@@ -315,6 +315,8 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
 );
 -- 'app' = main PWA (top stories); 'edition' = O Fio site (new editions).
 ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS channel TEXT NOT NULL DEFAULT 'app';
+-- Optional {sections, keywords}: NULL means every edition. Rollback: DROP COLUMN filters.
+ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS filters JSONB DEFAULT NULL;
 -- Articles already pushed, so a re-run never notifies twice.
 ALTER TABLE news_articles ADD COLUMN IF NOT EXISTS push_sent_at TIMESTAMPTZ DEFAULT NULL;
 

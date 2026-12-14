@@ -1,3 +1,5 @@
+import type { PushFilters } from "./filters";
+
 // Web Push for the static site: subscriptions live in the fast-news backend
 // (same VAPID keys and endpoints as the main app), on the "edition" channel.
 const API = (
@@ -53,7 +55,9 @@ export async function readPushState(): Promise<PushState> {
 	return (await fetchPublicKey()) ? "off" : "unconfigured";
 }
 
-export async function enablePush(): Promise<PushState> {
+export async function enablePush(
+	filters: PushFilters | null = null,
+): Promise<PushState> {
 	const key = await fetchPublicKey();
 	if (!key) return "unconfigured";
 	if ((await Notification.requestPermission()) !== "granted")
@@ -64,13 +68,30 @@ export async function enablePush(): Promise<PushState> {
 		applicationServerKey: urlBase64ToUint8Array(key) as BufferSource,
 	});
 	try {
-		await post("/api/push/subscribe", { ...sub.toJSON(), channel: "edition" });
+		await post("/api/push/subscribe", {
+			...sub.toJSON(),
+			channel: "edition",
+			filters,
+		});
 	} catch (err) {
 		// Do not keep a browser subscription the server never learned about.
 		await sub.unsubscribe();
 		throw err;
 	}
 	return "on";
+}
+
+/** Re-sends the subscription with new filters; the server upserts by endpoint. */
+export async function updatePushFilters(filters: PushFilters): Promise<void> {
+	const reg = await navigator.serviceWorker.ready;
+	const sub = await reg.pushManager.getSubscription();
+	if (!sub) return;
+	const empty = !filters.sections.length && !filters.keywords.length;
+	await post("/api/push/subscribe", {
+		...sub.toJSON(),
+		channel: "edition",
+		filters: empty ? null : filters,
+	});
 }
 
 export async function disablePush(): Promise<PushState> {
