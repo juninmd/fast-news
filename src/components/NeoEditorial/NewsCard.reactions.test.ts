@@ -11,13 +11,11 @@ describe("getReactions", () => {
 		expect(getReactions()).toEqual({ a1: "like" });
 	});
 
-	it.each([
-		"null",
-		"[]",
-		"42",
-		'"x"',
-	])("valor salvo %s não é mapa de reações e volta como {}", (raw) => {
-		localStorage.setItem(KEY, raw);
-		expect(getReactions()).toEqual({});
-	});
+	it.each(["null", "[]", "42", '"x"'])(
+		"valor salvo %s não é mapa de reações e volta como {}",
+		(raw) => {
+			localStorage.setItem(KEY, raw);
+			expect(getReactions()).toEqual({});
+		},
+	);
 });

@@ -1,9 +1,9 @@
-import cron from "node-cron";
+import cron, { type ScheduledTask } from "node-cron";
 import { config } from "../config/env.js";
 import { runIngestion } from "../services/ingestion.js";
 import { pushTopStories } from "../services/webPush.js";
 
-let task: cron.ScheduledTask | null = null;
+let task: ScheduledTask | null = null;
 
 export async function runIngestionAndPost(): Promise<void> {
 	console.log(`[IngestionJob] Running at ${new Date().toISOString()}`);

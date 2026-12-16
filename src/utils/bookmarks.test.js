@@ -11,14 +11,12 @@ describe("getBookmarks", () => {
 		expect(getBookmarks()).toEqual([{ id: "a" }]);
 	});
 
-	it.each([
-		"{}",
-		'"texto"',
-		"42",
-		"null",
-	])("valor salvo %s que não é lista volta como lista vazia", (raw) => {
-		localStorage.setItem(KEY, raw);
-		expect(Array.isArray(getBookmarks())).toBe(true);
-		expect(getBookmarks()).toEqual([]);
-	});
+	it.each(["{}", '"texto"', "42", "null"])(
+		"valor salvo %s que não é lista volta como lista vazia",
+		(raw) => {
+			localStorage.setItem(KEY, raw);
+			expect(Array.isArray(getBookmarks())).toBe(true);
+			expect(getBookmarks()).toEqual([]);
+		},
+	);
 });

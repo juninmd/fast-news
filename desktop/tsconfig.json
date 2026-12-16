@@ -12,6 +12,7 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "skipLibCheck": true,
+    "types": ["bun", "vite/client"],
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

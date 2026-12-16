@@ -72,7 +72,7 @@ export function createApp(): express.Application {
 				},
 			}),
 		);
-		app.get("*", (req, res, next) => {
+		app.get("/{*splat}", (req, res, next) => {
 			if (req.path.startsWith("/api/")) return next();
 			res.sendFile(path.join(clientPath, "index.html"));
 		});

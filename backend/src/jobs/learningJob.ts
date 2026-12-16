@@ -1,5 +1,5 @@
 import { generateObject } from "ai";
-import cron from "node-cron";
+import cron, { type ScheduledTask } from "node-cron";
 import { z } from "zod";
 import { config } from "../config/env.js";
 import { query } from "../database/client.js";
@@ -80,7 +80,7 @@ export async function runLearningCycle(): Promise<void> {
 	console.log("[LearningJob] Learning cycle complete.");
 }
 
-let task: cron.ScheduledTask | null = null;
+let task: ScheduledTask | null = null;
 
 export function startLearningJob(): void {
 	console.log(

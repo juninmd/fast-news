@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const query = vi.fn();
 const sendNotification = vi.fn();
 vi.mock("../database/client.js", () => ({ query }));
+// web-push 4 is ESM-only and exposes named exports (no default export).
 vi.mock("web-push", () => ({
-	default: { setVapidDetails: vi.fn(), sendNotification },
+	setVapidDetails: vi.fn(),
+	sendNotification,
 }));
 vi.mock("../config/env.js", () => ({
 	config: {

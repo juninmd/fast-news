@@ -1,4 +1,4 @@
-import cron from "node-cron";
+import cron, { type ScheduledTask } from "node-cron";
 import { config } from "../config/env.js";
 import {
 	DIGEST_PERIODS,
@@ -38,7 +38,7 @@ export async function runPeriodicDigest(
 	return { items: items.length, delivered: reports.filter((r) => r.ok).length };
 }
 
-const tasks: cron.ScheduledTask[] = [];
+const tasks: ScheduledTask[] = [];
 
 export function startPeriodicDigestJobs(): void {
 	for (const raw of config.notify.digestPeriods) {

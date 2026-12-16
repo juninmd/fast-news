@@ -46,11 +46,7 @@ export interface Section {
 
 /** How an event moved its story, from story_timeline.event_type. */
 export type ThreadEventKind =
-	| "development"
-	| "escalation"
-	| "contradiction"
-	| "resolution"
-	| "impact";
+	"development" | "escalation" | "contradiction" | "resolution" | "impact";
 
 export interface ThreadEvent {
 	fonte: number;

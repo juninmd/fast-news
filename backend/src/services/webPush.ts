@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { config } from "../config/env.js";
 import { query } from "../database/client.js";
 import {

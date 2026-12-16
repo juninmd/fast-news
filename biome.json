@@ -1,8 +1,17 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.5.2/schema.json",
+	"$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
 	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
 	"files": {
-		"includes": ["**", "!!**/dist", "!!desktop", "!!ios", "!!android"]
+		"includes": [
+			"**",
+			"!!**/dist",
+			"!!desktop",
+			"!!ios",
+			"!!android",
+			"!**/*.md",
+			"!**/*.yml",
+			"!**/*.yaml"
+		]
 	},
 	"formatter": { "enabled": true, "indentStyle": "tab" },
 	"linter": {
