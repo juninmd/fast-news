@@ -30,7 +30,9 @@ export function SourcePreview({ link, children }: SourcePreviewProps) {
 	};
 
 	return (
-		<span className="relative inline-block">
+		// min-w-0 lets the name truncate inside a one-line row; the tooltip sits
+		// outside the truncated span, so it is never clipped.
+		<span className="relative min-w-0 max-w-full">
 			<span
 				// Focusable on purpose: keyboard users get the same preview as hover.
 				tabIndex={0}
@@ -45,7 +47,7 @@ export function SourcePreview({ link, children }: SourcePreviewProps) {
 						hide();
 					}
 				}}
-				className="cursor-default underline decoration-dotted decoration-text-secondary/40 underline-offset-4 transition-colors hover:text-accent-primary focus-visible:text-accent-primary focus-visible:outline-none"
+				className="-mb-1 block cursor-default truncate pb-1 underline decoration-dotted decoration-text-secondary/40 underline-offset-4 transition-colors hover:text-accent-primary focus-visible:text-accent-primary focus-visible:outline-none"
 			>
 				{children}
 			</span>

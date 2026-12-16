@@ -173,7 +173,9 @@ export function BriefingView({
 					)}
 				</section>
 
-				<div className="min-w-0 [&>section]:h-full [&>section]:overflow-hidden [&>section]:rounded-[20px] [&>section]:bg-bg-secondary">
+				{/* Side by side (xl), the trends panel takes the briefing's height and
+				    scrolls inside, instead of stretching the briefing with empty space. */}
+				<div className="relative min-w-0 [&>section]:h-full [&>section]:overflow-hidden [&>section]:rounded-[20px] [&>section]:bg-bg-secondary xl:min-h-80 xl:[&>section]:absolute xl:[&>section]:inset-0 xl:[&>section]:overflow-y-auto">
 					<TrendingPanel
 						onSelectTerm={onSearch}
 						onSelectArticle={(id) => onOpenArticle(id)}

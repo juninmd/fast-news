@@ -606,11 +606,15 @@
 .pulso-card:hover .pulso-card-cover > * {
 	transform: scale(1.05);
 }
+/* One row with a mouse: the nine actions shrink (down to 24px, icon plus
+   breathing room) before they would wrap, so a 260px card still fits them.
+   With touch they keep the full 44px target and wrap instead. */
 .pulso-card-actions {
 	display: flex;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
 	align-items: center;
 	gap: 2px;
+	min-width: 0;
 	margin-top: auto;
 	margin-inline: -6px;
 	padding-top: 6px;
@@ -619,8 +623,9 @@
 .pulso-card-actions button,
 .pulso-card-actions a {
 	display: grid;
+	flex: 0 1 max(32px, var(--hit));
 	place-items: center;
-	width: max(32px, var(--hit));
+	min-width: 24px;
 	height: max(32px, var(--hit));
 	border-radius: var(--radius-sm);
 	color: var(--text-secondary);
@@ -645,9 +650,21 @@
 	color: var(--accent-primary);
 }
 .pulso-card-status {
+	flex: none;
 	padding-inline: 4px;
-	font-size: 12px;
+	font-size: 13px;
 	font-weight: 600;
+	white-space: nowrap;
+}
+@media (pointer: coarse) {
+	.pulso-card-actions {
+		flex-wrap: wrap;
+	}
+	.pulso-card-actions button,
+	.pulso-card-actions a {
+		flex: none;
+		width: var(--hit);
+	}
 }
 .pulso-pop {
 	animation: pulso-pop 0.45s var(--ease-spring);

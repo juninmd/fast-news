@@ -56,6 +56,18 @@ interface HealthData {
 	};
 }
 
+/** "No ar" in green or "Fora do ar" in red, with a dot, so the state reads at a glance. */
+function ServiceState({ up }: { up: boolean }) {
+	return (
+		<span
+			className={`inline-flex items-center gap-2 ${up ? "text-tone-ok" : "text-tone-danger"}`}
+		>
+			<span aria-hidden className="size-2.5 shrink-0 rounded-full bg-current" />
+			{up ? "No ar" : "Fora do ar"}
+		</span>
+	);
+}
+
 export function StatusPanel() {
 	const [health, setHealth] = useState<HealthData | null>(null);
 	const [feeds, setFeeds] = useState<Feed[]>([]);
@@ -131,7 +143,7 @@ export function StatusPanel() {
 						<StatTile
 							key={name}
 							label={DEPENDENCY_LABEL[name] ?? name}
-							value={status.status === "up" ? "No ar" : "Fora do ar"}
+							value={<ServiceState up={status.status === "up"} />}
 							hint={`Latência: ${status.latencyMs ?? 0} ms`}
 							tone={status.status === "up" ? "success" : "danger"}
 						/>
@@ -254,8 +266,8 @@ export function StatusPanel() {
 											aria-pressed={feed.isActive}
 											className={`min-h-8 rounded-full border px-3 text-[13px] font-semibold transition-colors ${
 												feed.isActive
-													? "border-tone-ok/40 text-tone-ok"
-													: "border-border-subtle text-text-secondary"
+													? "border-tone-ok/40 bg-tone-ok/10 text-tone-ok"
+													: "border-tone-danger/40 bg-tone-danger/10 text-tone-danger"
 											}`}
 										>
 											{feed.isActive ? "Ativo" : "Inativo"}

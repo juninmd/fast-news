@@ -2,6 +2,9 @@
 <html lang="pt-BR" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
+    <!-- Ordem das camadas de CSS, antes de qualquer folha: o reset do Tailwind (base)
+         fica abaixo dos componentes do Sonido, e os utilitários continuam por cima. -->
+    <style>@layer properties, theme, base, sonido, components, utilities;</style>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />

@@ -181,6 +181,8 @@
 	--sn-color-text-faint: var(--faint);
 	--sn-color-accent: var(--accent-primary);
 	--sn-color-accent-solid: var(--accent-primary);
+	/* Sonido draws focus rings in accent-2: keep them in the app's accent. */
+	--sn-color-accent-2: var(--accent-primary);
 	--sn-color-on-accent: #fff;
 	--sn-color-success: var(--tone-ok);
 	--sn-color-warning: var(--tone-warn);
