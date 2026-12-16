@@ -1,3 +1,4 @@
+import { ErrorBoundary, useToast } from "@juninmd/sonido";
 import { useCallback, useEffect, useState } from "react";
 import { useTheme } from "../hooks";
 import { ReaderScreen } from "./ReaderScreen";
@@ -32,8 +33,13 @@ export default function MobileApp() {
 	const [visited, setVisited] = useState<Set<Tab>>(new Set(["today"]));
 	const [reading, setReading] = useState<MobileArticle | null>(null);
 	const [pendingQuery, setPendingQuery] = useState<string | null>(null);
-	const [toast, setToast] = useState<string | null>(null);
 	const { toggleTheme } = useTheme();
+	// Same Sonido toast as the desktop app: one look, one live region.
+	const pushToast = useToast();
+	const toast = useCallback(
+		(message: string) => pushToast({ title: message, duration: 2200 }),
+		[pushToast],
+	);
 
 	const go = useCallback((next: Tab) => {
 		setTab(next);
@@ -74,41 +80,41 @@ export default function MobileApp() {
 		};
 	}, [reading, tab, go]);
 
-	useEffect(() => {
-		if (!toast) return;
-		const t = setTimeout(() => setToast(null), 2200);
-		return () => clearTimeout(t);
-	}, [toast]);
-
 	return (
 		<div className="fixed inset-0 flex flex-col bg-bg-primary text-text-primary">
 			<main id="conteudo" tabIndex={-1} className="relative min-h-0 flex-1">
-				<Panel active={tab === "today"}>
-					<TodayScreen
-						onOpen={setReading}
-						onToggleTheme={toggleTheme}
-						onSearch={() => go("search")}
-					/>
-				</Panel>
-				{visited.has("trending") && (
-					<Panel active={tab === "trending"}>
-						<TrendingScreen onSelectTerm={searchFor} />
-					</Panel>
-				)}
-				{visited.has("search") && (
-					<Panel active={tab === "search"}>
-						<SearchScreen
+				<ErrorBoundary
+					resetKeys={[tab]}
+					title="Esta tela não carregou"
+					description="As outras abas seguem funcionando. Tente de novo."
+				>
+					<Panel active={tab === "today"}>
+						<TodayScreen
 							onOpen={setReading}
-							pendingQuery={pendingQuery}
-							onQueryConsumed={() => setPendingQuery(null)}
+							onToggleTheme={toggleTheme}
+							onSearch={() => go("search")}
 						/>
 					</Panel>
-				)}
-				{visited.has("saved") && (
-					<Panel active={tab === "saved"}>
-						<SavedScreen onOpen={setReading} />
-					</Panel>
-				)}
+					{visited.has("trending") && (
+						<Panel active={tab === "trending"}>
+							<TrendingScreen onSelectTerm={searchFor} />
+						</Panel>
+					)}
+					{visited.has("search") && (
+						<Panel active={tab === "search"}>
+							<SearchScreen
+								onOpen={setReading}
+								pendingQuery={pendingQuery}
+								onQueryConsumed={() => setPendingQuery(null)}
+							/>
+						</Panel>
+					)}
+					{visited.has("saved") && (
+						<Panel active={tab === "saved"}>
+							<SavedScreen onOpen={setReading} />
+						</Panel>
+					)}
+				</ErrorBoundary>
 			</main>
 
 			<TabBar active={tab} onChange={go} />
@@ -118,17 +124,8 @@ export default function MobileApp() {
 					key={reading.id}
 					seed={reading}
 					onClose={() => setReading(null)}
-					onToast={setToast}
+					onToast={toast}
 				/>
-			)}
-
-			{toast && (
-				<div
-					role="status"
-					className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full border border-border-subtle bg-bg-secondary px-4 py-2 text-sm shadow-lg"
-				>
-					{toast}
-				</div>
 			)}
 		</div>
 	);

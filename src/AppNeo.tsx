@@ -1,10 +1,17 @@
-import { Badge, Kbd, useToast as useSonidoToast } from "@juninmd/sonido";
+import {
+	Badge,
+	ErrorBoundary,
+	Kbd,
+	useToast as useSonidoToast,
+} from "@juninmd/sonido";
 import {
 	Activity,
+	AlertTriangle,
 	Bookmark,
 	Clock,
 	History,
 	Moon,
+	RefreshCw,
 	Search,
 	SlidersHorizontal,
 	Sun,
@@ -55,6 +62,7 @@ import { useBookmarks } from "./hooks/useBookmarks";
 import type { CoverageLink } from "./hooks/useNews";
 import { useReaderControls } from "./hooks/useReaderControls";
 import { useReadingHistory } from "./hooks/useReadingHistory";
+import { useSentinel } from "./hooks/useSentinel";
 import type { ArticleNode, GraphEdge } from "./hooks/useStories";
 import { useGlobalGraph, useStories, useStoryDetail } from "./hooks/useStories";
 import { useTranslatedTitles } from "./hooks/useTranslatedTitles";
@@ -288,22 +296,11 @@ function App() {
 		setPaletteOpen(true);
 	}, []);
 
-	// Infinite scroll on the feed.
-	useEffect(() => {
-		if (activeView !== "feed" || searchResults) return;
-		const onScroll = () => {
-			if (
-				window.innerHeight + window.scrollY >=
-					document.body.offsetHeight - 1000 &&
-				hasMore &&
-				!loading
-			) {
-				loadMore();
-			}
-		};
-		window.addEventListener("scroll", onScroll, { passive: true });
-		return () => window.removeEventListener("scroll", onScroll);
-	}, [activeView, searchResults, hasMore, loading, loadMore]);
+	// Infinite scroll on the feed: an observer at the end of the list, so
+	// scrolling never forces a layout read (the old listener read offsetHeight).
+	const feedEnd = useSentinel(() => {
+		if (hasMore && !loading && !searchResults) loadMore();
+	});
 
 	const visibleResults = useMemo(
 		() =>
@@ -318,6 +315,25 @@ function App() {
 	const feedList = (visibleResults ?? articles) as Array<
 		Parameters<typeof NewsCard>[0]
 	>;
+
+	// Stable card callbacks keep the memoized NewsCards from re-rendering when
+	// only the cursor, a toast or the palette changes. The ref holds the
+	// latest lists so the callback never goes stale.
+	const listsRef = useRef({ feed: feedList, all: translated });
+	listsRef.current = { feed: feedList, all: translated };
+	const summarizeCard = useCallback(
+		(id: string) => {
+			const { feed, all } = listsRef.current;
+			const article =
+				feed.find((a) => a.id === id) ?? all.find((a) => a.id === id);
+			handleSummarize(id, article?.title);
+		},
+		[handleSummarize],
+	);
+	const shareCard = useCallback(
+		() => notify("Abrindo a reportagem original"),
+		[notify],
+	);
 
 	// Global shortcuts: ⌘K / "/" palette, J/K move, O open, S save, F filters.
 	useEffect(() => {
@@ -485,9 +501,9 @@ function App() {
 							</span>
 						))}
 					</h1>
-					<span className="hidden items-center gap-2 font-mono text-[11px] tracking-widest text-accent-tertiary xl:flex">
+					<span className="hidden items-center gap-2 text-[13px] font-semibold text-tone-danger xl:flex">
 						<span className="pulso-live-dot" />
-						AO VIVO
+						Ao vivo
 					</span>
 					<button
 						type="button"
@@ -539,373 +555,377 @@ function App() {
 					key={activeView}
 					className="pulso-view"
 				>
-					{activeView === "briefing" && (
-						<BriefingView
-							scope={filters.scope}
-							onScopeChange={(scope) => setFilters((f) => ({ ...f, scope }))}
-							onOpenArticle={openArticle}
-							onSearch={(term) => openPalette(term)}
-							onSeeFeed={() => go("feed")}
-							onOpenWords={() => go("words")}
-							headlines={articles.slice(0, 12)}
-						/>
-					)}
-
-					{activeView === "feed" && (
-						<>
-							<CategoryTabs
-								activeCategory={activeCategory}
-								onCategoryChange={(category) => {
-									setActiveCategory(category);
-									clearSearch();
-								}}
+					<ErrorBoundary
+						resetKeys={[activeView]}
+						title="Esta tela não carregou"
+						description="As outras telas seguem funcionando. Tente de novo ou troque de aba."
+					>
+						{activeView === "briefing" && (
+							<BriefingView
+								scope={filters.scope}
+								onScopeChange={(scope) => setFilters((f) => ({ ...f, scope }))}
+								onOpenArticle={openArticle}
+								onSearch={(term) => openPalette(term)}
+								onSeeFeed={() => go("feed")}
+								onOpenWords={() => go("words")}
+								headlines={articles.slice(0, 12)}
 							/>
-							<div className="mb-4 flex flex-wrap items-center gap-2">
-								<button
-									type="button"
-									className="pulso-chip"
-									onClick={() => setDrawerOpen(true)}
-								>
-									<SlidersHorizontal className="h-3.5 w-3.5" />
-									Filtros{filterCount > 0 ? ` · ${filterCount}` : ""}
-								</button>
-								<span className="flex-1" />
-								<span className="pulso-eyebrow hidden tabular-nums sm:inline">
-									{feedList.length} matérias · J/K navega · O abre · S salva
-								</span>
-							</div>
+						)}
 
-							{searchResults !== null && (
-								<div className="pulso-panel mb-5 p-4">
-									<div className="mb-3 flex flex-wrap items-center gap-2">
-										<p className="text-sm font-semibold">
-											{visibleResults?.length ?? 0} de {searchResults.length}{" "}
-											resultados para “{searchQuery}”
-										</p>
-										<button
-											type="button"
-											onClick={clearSearch}
-											className="ml-auto text-xs font-semibold text-accent-primary hover:underline"
-										>
-											Limpar busca
-										</button>
-									</div>
-									<SearchFilters
-										items={
-											searchResults as Array<{
-												source: string;
-												category: string;
-											}>
-										}
-										value={searchFilters}
-										onChange={setSearchFilters}
-									/>
-									{visibleResults?.length === 0 && (
-										<p className="py-3 text-sm text-text-secondary">
-											Nenhum resultado com esses filtros.
-										</p>
-									)}
-									{searchGraph && searchGraph.nodes.length > 1 && (
-										<Suspense fallback={<div style={{ height: 260 }} />}>
-											<CorrelationGraph
-												nodes={searchGraph.nodes}
-												edges={searchGraph.edges}
-												stories={[]}
-												height={260}
-												onNodeClick={(n) => window.open(n.url, "_blank")}
-											/>
-										</Suspense>
-									)}
-								</div>
-							)}
-
-							{error && (
-								<div className="py-12 text-center">
-									<p className="mb-4 text-accent-tertiary">{error.message}</p>
+						{activeView === "feed" && (
+							<>
+								<CategoryTabs
+									activeCategory={activeCategory}
+									onCategoryChange={(category) => {
+										setActiveCategory(category);
+										clearSearch();
+									}}
+								/>
+								<div className="mb-4 flex flex-wrap items-center gap-2">
 									<button
 										type="button"
-										onClick={refetch}
-										className="rounded-xl bg-accent-primary px-4 py-2 font-semibold text-white"
+										className="pulso-chip"
+										onClick={() => setDrawerOpen(true)}
 									>
-										Retry
+										<SlidersHorizontal className="h-3.5 w-3.5" />
+										Filtros{filterCount > 0 ? ` · ${filterCount}` : ""}
 									</button>
+									<span className="flex-1" />
+									<span className="pulso-eyebrow hidden tabular-nums sm:inline">
+										{feedList.length} matérias · J/K navega · O abre · S salva
+									</span>
 								</div>
-							)}
 
-							<div className="pulso-bento">
-								{loading && feedList.length === 0
-									? Array.from({ length: 6 }).map((_, i) => (
-											<SkeletonCard key={i} />
-										))
-									: feedList.map((article, i) => (
-											<div
-												key={article.id}
-												className={`contents ${cursor === i ? "[&>article]:outline-2 [&>article]:outline-offset-2 [&>article]:outline-accent-primary [&>article]:outline" : ""}`}
+								{searchResults !== null && (
+									<div className="pulso-panel mb-5 p-4">
+										<div className="mb-3 flex flex-wrap items-center gap-2">
+											<p className="text-sm font-semibold">
+												{visibleResults?.length ?? 0} de {searchResults.length}{" "}
+												resultados para “{searchQuery}”
+											</p>
+											<button
+												type="button"
+												onClick={clearSearch}
+												className="ml-auto text-xs font-semibold text-accent-primary hover:underline"
 											>
-												<NewsCard
-													{...article}
-													highlight={searchResults ? searchQuery : undefined}
-													variant={variantFor(i)}
-													onShare={() =>
-														notify("Abrindo a reportagem original")
-													}
-													onSummarize={() =>
-														handleSummarize(article.id, article.title)
-													}
+												Limpar busca
+											</button>
+										</div>
+										<SearchFilters
+											items={
+												searchResults as Array<{
+													source: string;
+													category: string;
+												}>
+											}
+											value={searchFilters}
+											onChange={setSearchFilters}
+										/>
+										{visibleResults?.length === 0 && (
+											<p className="py-3 text-sm text-text-secondary">
+												Nenhum resultado com esses filtros.
+											</p>
+										)}
+										{searchGraph && searchGraph.nodes.length > 1 && (
+											<Suspense fallback={<div className="pulso-graph-slot" />}>
+												<CorrelationGraph
+													nodes={searchGraph.nodes}
+													edges={searchGraph.edges}
+													stories={[]}
+													height={260}
+													onNodeClick={(n) => window.open(n.url, "_blank")}
 												/>
-											</div>
-										))}
-							</div>
+											</Suspense>
+										)}
+									</div>
+								)}
 
-							{!loading &&
-								!error &&
-								feedList.length === 0 &&
-								searchResults === null && (
-									<div className="py-16 text-center text-text-secondary">
-										<p className="font-display text-xl font-bold text-text-primary">
-											Nada passa por esses filtros
-										</p>
-										<p className="mt-1">
-											Afrouxe a credibilidade ou volte para “Todas”.
-										</p>
+								{error && (
+									<div className="pulso-error" role="alert">
+										<AlertTriangle aria-hidden />
+										<strong>O feed não carregou</strong>
+										<p>{error.message}</p>
 										<button
 											type="button"
-											className="pulso-chip mt-4"
-											onClick={() => {
-												setFilters(DEFAULT_FILTERS);
-												setActiveCategory("Todas");
-											}}
+											onClick={refetch}
+											className="pulso-btn"
 										>
-											Limpar filtros
+											<RefreshCw className="h-4 w-4" aria-hidden />
+											Tentar de novo
 										</button>
 									</div>
 								)}
 
-							{loading && feedList.length > 0 && (
-								<div className="pulso-loadmore">
-									<span className="pulso-dots" aria-hidden>
-										<i />
-										<i />
-										<i />
-									</span>
-									Carregando mais matérias
+								<div className="pulso-bento">
+									{loading && feedList.length === 0
+										? Array.from({ length: 6 }).map((_, i) => (
+												<SkeletonCard key={i} />
+											))
+										: feedList.map((article, i) => (
+												<div
+													key={article.id}
+													className={`contents ${cursor === i ? "[&>article]:outline-2 [&>article]:outline-offset-2 [&>article]:outline-accent-primary [&>article]:outline" : ""}`}
+												>
+													<NewsCard
+														{...article}
+														highlight={searchResults ? searchQuery : undefined}
+														variant={variantFor(i)}
+														onShare={shareCard}
+														onSummarize={summarizeCard}
+													/>
+												</div>
+											))}
 								</div>
-							)}
-							{!hasMore && feedList.length > 0 && searchResults === null && (
-								<p className="pulso-loadmore">Você chegou ao fim</p>
-							)}
-						</>
-					)}
 
-					{activeView === "words" && (
-						<WordsView
-							onSearch={handleSearch}
-							onOpenArticle={openArticle}
-							articles={articles}
-						/>
-					)}
-
-					{activeView === "bookmarks" &&
-						(bookmarks.length === 0 ? (
-							<EmptyState
-								icon={<Bookmark />}
-								title="Nada salvo ainda"
-								text="Toque no marcador de um card, ou aperte S no feed."
-							/>
-						) : (
-							<div className="pulso-bento">
-								{translated
-									.filter((a) => isBookmarked(a.id))
-									.map((article) => (
-										<NewsCard
-											key={article.id}
-											{...article}
-											onSummarize={() =>
-												handleSummarize(article.id, article.title)
-											}
-										/>
-									))}
-							</div>
-						))}
-
-					{activeView === "readlater" &&
-						(controls.readLater.length === 0 ? (
-							<EmptyState
-								icon={<Clock />}
-								title="Nada para ler depois"
-								text="Toque no relógio de um card para guardar a matéria."
-							/>
-						) : (
-							<div className="pulso-bento">
-								{translated
-									.filter((a) => controls.readLater.includes(a.id))
-									.map((article) => (
-										<NewsCard
-											key={article.id}
-											{...article}
-											onSummarize={() =>
-												handleSummarize(article.id, article.title)
-											}
-										/>
-									))}
-							</div>
-						))}
-
-					{activeView === "history" &&
-						(readHistory.length === 0 ? (
-							<EmptyState
-								icon={<History />}
-								title="Nenhuma matéria lida ainda"
-								text="As matérias que você abrir aparecem aqui."
-							/>
-						) : (
-							<ul className="grid max-w-3xl gap-2">
-								{readHistory.map((h, i) => (
-									<li
-										key={h.id}
-										className="pulso-keypoint !p-0"
-										style={{ animationDelay: `${Math.min(i, 12) * 40}ms` }}
-									>
-										<button
-											type="button"
-											onClick={() => openArticle(h.id, h.title)}
-											className="pulso-panel w-full px-4 py-3 text-left transition-colors hover:border-accent-primary/40"
-										>
-											<p className="line-clamp-1 font-display text-base font-semibold">
-												{h.title}
+								{!loading &&
+									!error &&
+									feedList.length === 0 &&
+									searchResults === null && (
+										<div className="py-16 text-center text-text-secondary">
+											<p className="font-display text-xl font-bold text-text-primary">
+												Nada passa por esses filtros
 											</p>
-											<p className="mt-1 font-mono text-xs text-text-secondary">
-												{new Date(h.readAt).toLocaleString("pt-BR", {
-													day: "2-digit",
-													month: "2-digit",
-													hour: "2-digit",
-													minute: "2-digit",
-												})}
+											<p className="mt-1">
+												Afrouxe a credibilidade ou volte para “Todas”.
 											</p>
-										</button>
-									</li>
-								))}
-							</ul>
-						))}
-
-					{activeView === "stories" && (
-						<>
-							<CategoryTabs
-								activeCategory={activeCategory}
-								onCategoryChange={setActiveCategory}
-							/>
-							<div className="pulso-story-grid">
-								{storiesLoading
-									? Array.from({ length: 6 }).map((_, i) => (
-											<SkeletonCard key={i} />
-										))
-									: stories.map((story, i) => (
-											<div
-												key={story.id}
-												style={{
-													animationDelay: `${Math.min(i, 12) * 50}ms`,
+											<button
+												type="button"
+												className="pulso-chip mt-4"
+												onClick={() => {
+													setFilters(DEFAULT_FILTERS);
+													setActiveCategory("Todas");
 												}}
 											>
-												<StoryCard
-													story={story}
-													selected={selectedStoryId === story.id}
-													onClick={() =>
-														setSelectedStoryId(
-															story.id === selectedStoryId ? null : story.id,
-														)
-													}
-												/>
-											</div>
-										))}
-							</div>
-							{!storiesLoading && stories.length === 0 && (
-								<EmptyState
-									icon={<Activity />}
-									title="Nenhuma história detectada ainda"
-									text="Aguarde a próxima ingestão."
-								/>
-							)}
-						</>
-					)}
+												Limpar filtros
+											</button>
+										</div>
+									)}
 
-					{activeView === "graph" && (
-						<div className="space-y-4">
-							<CategoryTabs
-								activeCategory={activeCategory}
-								onCategoryChange={setActiveCategory}
-							/>
-							{graphLoading ? (
-								<div className="flex h-96 items-center justify-center gap-3 text-text-secondary">
-									<span className="pulso-dots" aria-hidden>
-										<i />
-										<i />
-										<i />
-									</span>
-									Carregando grafo
-								</div>
-							) : (
-								graph && (
-									<div className="pulso-panel overflow-hidden p-2">
-										<Suspense fallback={<div style={{ height: 260 }} />}>
-											<CorrelationGraph
-												nodes={graph.nodes}
-												edges={graph.edges}
-												stories={graph.stories}
-												height={560}
-												onNodeClick={(n) => openArticle(n.id, n.title)}
-											/>
-										</Suspense>
+								{loading && feedList.length > 0 && (
+									<div className="pulso-loadmore">
+										<span className="pulso-dots" aria-hidden>
+											<i />
+											<i />
+											<i />
+										</span>
+										Carregando mais matérias
 									</div>
-								)
-							)}
-							<p className="text-center text-xs text-text-secondary">
-								Cada ponto é um artigo. Linhas = correlação semântica. Clique
-								para abrir.
-							</p>
-						</div>
-					)}
+								)}
+								{hasMore && searchResults === null && (
+									<div ref={feedEnd} className="pulso-sentinel" aria-hidden />
+								)}
+								{!hasMore && feedList.length > 0 && searchResults === null && (
+									<p className="pulso-loadmore">Você chegou ao fim</p>
+								)}
+							</>
+						)}
 
-					{activeView === "intelligence" && (
-						<IntelligencePanel
-							stories={stories}
-							onStoryClick={(s) => {
-								setSelectedStoryId(s.id);
-								go("stories");
-							}}
-						/>
-					)}
+						{activeView === "words" && (
+							<WordsView
+								onSearch={handleSearch}
+								onOpenArticle={openArticle}
+								articles={articles}
+							/>
+						)}
 
-					{activeView === "status" && (
-						<div className="space-y-6">
-							<StatusPanel />
-							<section className="pulso-panel flex flex-wrap items-center gap-2 p-4">
-								<span className="pulso-eyebrow mr-2">Exportar</span>
-								{EXPORTS.map(([label, href]) => (
+						{activeView === "bookmarks" &&
+							(bookmarks.length === 0 ? (
+								<EmptyState
+									icon={<Bookmark />}
+									title="Nada salvo ainda"
+									text="Toque no marcador de um card, ou aperte S no feed."
+								/>
+							) : (
+								<div className="pulso-bento">
+									{translated
+										.filter((a) => isBookmarked(a.id))
+										.map((article) => (
+											<NewsCard
+												key={article.id}
+												{...article}
+												onSummarize={summarizeCard}
+											/>
+										))}
+								</div>
+							))}
+
+						{activeView === "readlater" &&
+							(controls.readLater.length === 0 ? (
+								<EmptyState
+									icon={<Clock />}
+									title="Nada para ler depois"
+									text="Toque no relógio de um card para guardar a matéria."
+								/>
+							) : (
+								<div className="pulso-bento">
+									{translated
+										.filter((a) => controls.readLater.includes(a.id))
+										.map((article) => (
+											<NewsCard
+												key={article.id}
+												{...article}
+												onSummarize={summarizeCard}
+											/>
+										))}
+								</div>
+							))}
+
+						{activeView === "history" &&
+							(readHistory.length === 0 ? (
+								<EmptyState
+									icon={<History />}
+									title="Nenhuma matéria lida ainda"
+									text="As matérias que você abrir aparecem aqui."
+								/>
+							) : (
+								<ul className="grid max-w-3xl gap-2">
+									{readHistory.map((h, i) => (
+										<li
+											key={h.id}
+											className="pulso-history-item"
+											style={{ animationDelay: `${Math.min(i, 12) * 40}ms` }}
+										>
+											<button
+												type="button"
+												onClick={() => openArticle(h.id, h.title)}
+												className="pulso-panel w-full px-4 py-3 text-left transition-colors hover:border-accent-primary/40"
+											>
+												<p className="line-clamp-1 font-display text-base font-semibold">
+													{h.title}
+												</p>
+												<p className="mt-1 text-[13px] tabular-nums text-text-secondary">
+													{new Date(h.readAt).toLocaleString("pt-BR", {
+														day: "2-digit",
+														month: "2-digit",
+														hour: "2-digit",
+														minute: "2-digit",
+													})}
+												</p>
+											</button>
+										</li>
+									))}
+								</ul>
+							))}
+
+						{activeView === "stories" && (
+							<>
+								<CategoryTabs
+									activeCategory={activeCategory}
+									onCategoryChange={setActiveCategory}
+								/>
+								<div className="pulso-story-grid">
+									{storiesLoading
+										? Array.from({ length: 6 }).map((_, i) => (
+												<SkeletonCard key={i} />
+											))
+										: stories.map((story, i) => (
+												<div
+													key={story.id}
+													style={{
+														animationDelay: `${Math.min(i, 12) * 50}ms`,
+													}}
+												>
+													<StoryCard
+														story={story}
+														selected={selectedStoryId === story.id}
+														onClick={() =>
+															setSelectedStoryId(
+																story.id === selectedStoryId ? null : story.id,
+															)
+														}
+													/>
+												</div>
+											))}
+								</div>
+								{!storiesLoading && stories.length === 0 && (
+									<EmptyState
+										icon={<Activity />}
+										title="Nenhuma história detectada ainda"
+										text="Aguarde a próxima ingestão."
+									/>
+								)}
+							</>
+						)}
+
+						{activeView === "graph" && (
+							<div className="space-y-4">
+								<CategoryTabs
+									activeCategory={activeCategory}
+									onCategoryChange={setActiveCategory}
+								/>
+								{graphLoading ? (
+									<div className="flex h-96 items-center justify-center gap-3 text-text-secondary">
+										<span className="pulso-dots" aria-hidden>
+											<i />
+											<i />
+											<i />
+										</span>
+										Carregando grafo
+									</div>
+								) : (
+									graph && (
+										<div className="pulso-panel overflow-hidden p-2">
+											<Suspense fallback={<div className="pulso-graph-slot" />}>
+												<CorrelationGraph
+													nodes={graph.nodes}
+													edges={graph.edges}
+													stories={graph.stories}
+													height={560}
+													onNodeClick={(n) => openArticle(n.id, n.title)}
+												/>
+											</Suspense>
+										</div>
+									)
+								)}
+								<p className="text-center text-xs text-text-secondary">
+									Cada ponto é um artigo. Linhas = correlação semântica. Clique
+									para abrir.
+								</p>
+							</div>
+						)}
+
+						{activeView === "intelligence" && (
+							<IntelligencePanel
+								stories={stories}
+								onStoryClick={(s) => {
+									setSelectedStoryId(s.id);
+									go("stories");
+								}}
+							/>
+						)}
+
+						{activeView === "status" && (
+							<div className="space-y-6">
+								<StatusPanel />
+								<section className="pulso-panel flex flex-wrap items-center gap-2 p-4">
+									<span className="pulso-eyebrow mr-2">Exportar</span>
+									{EXPORTS.map(([label, href]) => (
+										<a
+											key={label}
+											className="pulso-chip"
+											href={
+												filters.scope === "ai" && label !== "OPML"
+													? `${href}?scope=ai`
+													: href
+											}
+											target="_blank"
+											rel="noreferrer"
+										>
+											{label}
+										</a>
+									))}
 									<a
-										key={label}
 										className="pulso-chip"
-										href={
-											filters.scope === "ai" && label !== "OPML"
-												? `${href}?scope=ai`
-												: href
-										}
+										href="https://juninmd.github.io/fast-news/"
 										target="_blank"
 										rel="noreferrer"
 									>
-										{label}
+										Jornal O Fio ↗
 									</a>
-								))}
-								<a
-									className="pulso-chip"
-									href="https://juninmd.github.io/fast-news/"
-									target="_blank"
-									rel="noreferrer"
-								>
-									Jornal O Fio ↗
-								</a>
-							</section>
-						</div>
-					)}
+								</section>
+							</div>
+						)}
+					</ErrorBoundary>
 				</main>
 			</div>
 

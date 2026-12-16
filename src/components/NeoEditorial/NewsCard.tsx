@@ -10,7 +10,7 @@ import {
 	ThumbsDown,
 	ThumbsUp,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { useBookmarks } from "../../hooks/useBookmarks";
 import type { CoverageLink } from "../../hooks/useNews";
 import { useReaderControls } from "../../hooks/useReaderControls";
@@ -72,7 +72,7 @@ export function getReactions(): Record<string, "like" | "dislike"> {
 	}
 }
 
-export function NewsCard({
+function NewsCardView({
 	id,
 	title,
 	excerpt,
@@ -180,13 +180,16 @@ export function NewsCard({
 					category={category}
 					video={!!videoUrl}
 					eager={featured}
-					className={`w-full !border-0 ${"aspect-[16/9]"}`}
+					framed={false}
+					className="aspect-[16/9] w-full"
 				/>
 			</button>
 
 			<div className="flex flex-1 flex-col gap-2 px-4 pt-3 pb-3">
-				<div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wide text-text-secondary">
-					<span className="truncate text-accent-primary">{category}</span>
+				<div className="flex items-center gap-1.5 text-[13px] text-text-secondary">
+					<span className="truncate font-semibold text-accent-primary">
+						{category}
+					</span>
 					<span className="text-faint">·</span>
 					<span className="truncate">{source}</span>
 					<span className="text-faint">·</span>
@@ -238,11 +241,12 @@ export function NewsCard({
 							handleReaction("like");
 							flash("like");
 						}}
-						className={`${reaction === "like" ? "!text-accent-secondary" : ""} ${pop === "like" ? "pulso-pop" : ""}`}
+						data-tone={reaction === "like" ? "ok" : undefined}
+						className={pop === "like" ? "pulso-pop" : undefined}
 						title="Curtir"
 						aria-pressed={reaction === "like"}
 					>
-						<ThumbsUp className="h-3.5 w-3.5" />
+						<ThumbsUp className="h-4 w-4" />
 					</button>
 					<button
 						type="button"
@@ -250,11 +254,12 @@ export function NewsCard({
 							handleReaction("dislike");
 							flash("dislike");
 						}}
-						className={`${reaction === "dislike" ? "!text-accent-tertiary" : ""} ${pop === "dislike" ? "pulso-pop" : ""}`}
+						data-tone={reaction === "dislike" ? "danger" : undefined}
+						className={pop === "dislike" ? "pulso-pop" : undefined}
 						title="Não curtir"
 						aria-pressed={reaction === "dislike"}
 					>
-						<ThumbsDown className="h-3.5 w-3.5" />
+						<ThumbsDown className="h-4 w-4" />
 					</button>
 					<button
 						type="button"
@@ -264,16 +269,16 @@ export function NewsCard({
 						title="Enviar para Telegram"
 					>
 						<Send
-							className={`h-3.5 w-3.5 ${sendingTelegram ? "animate-pulse" : ""}`}
+							className={`h-4 w-4 ${sendingTelegram ? "animate-pulse" : ""}`}
 						/>
 					</button>
 					{telegramStatus === "success" && (
-						<span className="text-[11px] font-semibold text-accent-secondary">
+						<span className="pulso-card-status text-tone-ok" role="status">
 							Enviado
 						</span>
 					)}
 					{telegramStatus === "error" && (
-						<span className="text-[11px] font-semibold text-accent-tertiary">
+						<span className="pulso-card-status text-tone-danger" role="status">
 							Falha
 						</span>
 					)}
@@ -285,7 +290,7 @@ export function NewsCard({
 						onClick={() => onSummarize?.(id)}
 						title="Abrir artigo"
 					>
-						<Sparkles className="h-3.5 w-3.5" />
+						<Sparkles className="h-4 w-4" />
 					</button>
 					<button
 						type="button"
@@ -294,11 +299,12 @@ export function NewsCard({
 							toggle(id);
 							flash("save");
 						}}
-						className={`${bookmarked ? "!text-accent-primary" : ""} ${pop === "save" ? "pulso-pop" : ""}`}
+						data-tone={bookmarked ? "accent" : undefined}
+						className={pop === "save" ? "pulso-pop" : undefined}
 						title={bookmarked ? "Remover dos salvos" : "Salvar"}
 					>
 						<Bookmark
-							className={`h-3.5 w-3.5 ${bookmarked ? "fill-current" : ""}`}
+							className={`h-4 w-4 ${bookmarked ? "fill-current" : ""}`}
 						/>
 					</button>
 					<button
@@ -308,16 +314,17 @@ export function NewsCard({
 							flash("later");
 						}}
 						aria-pressed={later}
-						className={`${later ? "!text-accent-primary" : ""} ${pop === "later" ? "pulso-pop" : ""}`}
+						data-tone={later ? "accent" : undefined}
+						className={pop === "later" ? "pulso-pop" : undefined}
 						title={later ? "Tirar de ler depois" : "Ler depois"}
 					>
-						<Clock className={`h-3.5 w-3.5 ${later ? "fill-current" : ""}`} />
+						<Clock className={`h-4 w-4 ${later ? "fill-current" : ""}`} />
 					</button>
 					<button type="button" onClick={handleCopyLink} title="Copiar link">
 						{copied ? (
-							<CheckCircle2 className="h-3.5 w-3.5 text-accent-secondary" />
+							<CheckCircle2 className="h-4 w-4 text-tone-ok" />
 						) : (
-							<Copy className="h-3.5 w-3.5" />
+							<Copy className="h-4 w-4" />
 						)}
 					</button>
 					<a
@@ -327,7 +334,7 @@ export function NewsCard({
 						onClick={() => onShare?.(id)}
 						title="Ler reportagem"
 					>
-						<ExternalLink className="h-3.5 w-3.5" />
+						<ExternalLink className="h-4 w-4" />
 					</a>
 					<button
 						type="button"
@@ -336,7 +343,7 @@ export function NewsCard({
 						title="Silenciar ou ocultar"
 						aria-label="Mais ações do leitor"
 					>
-						<MoreHorizontal className="h-3.5 w-3.5" />
+						<MoreHorizontal className="h-4 w-4" />
 					</button>
 				</div>
 				{menuOpen && <CardReaderMenu source={source} category={category} />}
@@ -344,3 +351,9 @@ export function NewsCard({
 		</article>
 	);
 }
+
+/**
+ * Memoized: the feed re-renders on every J/K cursor move, toast or palette
+ * toggle, and 40+ cards re-rendering each time was the main cost.
+ */
+export const NewsCard = memo(NewsCardView);

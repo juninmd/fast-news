@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CoverImage } from "../components/NeoEditorial/CoverImage";
 import { useNews } from "../hooks/useNews";
 import { useReadingHistory } from "../hooks/useReadingHistory";
+import { useSentinel } from "../hooks/useSentinel";
 import { useTopNews } from "../hooks/useTopNews";
 import { timeAgoShort } from "../utils/format";
 import {
@@ -14,7 +15,6 @@ import {
 import { FilterIcon, SearchIcon, SunIcon } from "./Icons";
 import { Meta, ReadBadge, RowSkeleton, StoryRow } from "./StoryRow";
 import { fromTop, type MobileArticle } from "./types";
-import { useSentinel } from "./useSentinel";
 
 export const CATEGORIES = [
 	"Todas",
@@ -71,9 +71,7 @@ function Lead({
 				className="h-[200px] w-full rounded-[14px]"
 			/>
 			<div className="mt-3.5 flex items-center gap-2">
-				<span className="font-mono text-[11px] uppercase tracking-wider text-accent-tertiary">
-					Em alta
-				</span>
+				<span className="font-mono text-xs text-tone-danger">Em alta</span>
 				<Meta>
 					· {article.category} · {timeAgoShort(article.publishedAt)}
 				</Meta>
@@ -149,7 +147,7 @@ export function TodayScreen({
 						<h1 className="font-display text-2xl font-semibold leading-7">
 							Fast News
 						</h1>
-						<p className="mt-0.5 font-mono text-[11px] uppercase tracking-wider text-text-secondary">
+						<p className="mt-0.5 font-mono text-xs text-text-secondary">
 							{date.replace(".", "")}
 						</p>
 					</div>
@@ -233,7 +231,7 @@ export function TodayScreen({
 
 				{error && (
 					<div className="py-10 text-center">
-						<p className="text-sm text-accent-tertiary">
+						<p className="text-sm text-tone-danger">
 							Não foi possível carregar as notícias.
 						</p>
 						<button

@@ -1,3 +1,4 @@
+import { ToastProvider } from "@juninmd/sonido";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -53,9 +54,17 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+// The app shell lives under the Sonido ToastProvider (see main.jsx).
+const renderApp = () =>
+	render(
+		<ToastProvider>
+			<MobileApp />
+		</ToastProvider>,
+	);
+
 describe("MobileApp", () => {
 	it("shows the feed and opens a story in the reader", async () => {
-		render(<MobileApp />);
+		renderApp();
 		const row = await screen.findByRole("button", { name: /Matéria de teste/ });
 		await userEvent.click(row);
 
@@ -74,7 +83,7 @@ describe("MobileApp", () => {
 	});
 
 	it("saves a story from the reader and lists it under Salvos", async () => {
-		render(<MobileApp />);
+		renderApp();
 		await userEvent.click(
 			await screen.findByRole("button", { name: /Matéria de teste/ }),
 		);
@@ -99,7 +108,7 @@ describe("MobileApp", () => {
 	});
 
 	it("searches for a trending term picked on Em alta", async () => {
-		render(<MobileApp />);
+		renderApp();
 		await userEvent.click(screen.getByRole("button", { name: "Em alta" }));
 		await userEvent.click(await screen.findByRole("button", { name: /Tesla/ }));
 
