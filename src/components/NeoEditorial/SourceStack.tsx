@@ -25,8 +25,7 @@ export function SourceStack({ source, sourceCount, others }: SourceStackProps) {
 
 	return (
 		<div className="mt-3">
-			{/* One line: the names shrink and end in "…", the count and "+N" stay. */}
-			<div className="flex min-w-0 max-w-full items-center gap-x-2 font-mono text-xs text-text-secondary">
+			<div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-text-secondary">
 				<button
 					type="button"
 					onClick={() => setOpen((v) => !v)}
@@ -41,16 +40,14 @@ export function SourceStack({ source, sourceCount, others }: SourceStackProps) {
 						className={`h-3 w-3 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
 					/>
 				</button>
-				<span className="min-w-0 truncate">{source}</span>
+				<span>{source}</span>
 				{shown.map((o) => (
-					<span key={o.id} className="flex min-w-0 items-center gap-2">
-						<span aria-hidden="true" className="shrink-0">
-							·
-						</span>
+					<span key={o.id} className="inline-flex items-center gap-2">
+						<span aria-hidden="true">·</span>
 						<SourcePreview link={o}>{o.source}</SourcePreview>
 					</span>
 				))}
-				{extra > 0 && <span className="shrink-0">+{extra}</span>}
+				{extra > 0 && <span>+{extra}</span>}
 			</div>
 
 			{open && (

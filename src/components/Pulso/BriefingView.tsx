@@ -93,7 +93,7 @@ export function BriefingView({
 				</div>
 			)}
 
-			<div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+			<div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] xl:items-start">
 				<section
 					className="pulso-panel pulso-brief"
 					aria-labelledby="pulso-brief-title"
@@ -173,9 +173,7 @@ export function BriefingView({
 					)}
 				</section>
 
-				{/* Side by side (xl), the trends panel takes the briefing's height and
-				    scrolls inside, instead of stretching the briefing with empty space. */}
-				<div className="relative min-w-0 [&>section]:h-full [&>section]:overflow-hidden [&>section]:rounded-[20px] [&>section]:bg-bg-secondary xl:min-h-80 xl:[&>section]:absolute xl:[&>section]:inset-0 xl:[&>section]:overflow-y-auto">
+				<div className="min-w-0 [&>section]:h-full [&>section]:overflow-hidden [&>section]:rounded-[20px] [&>section]:bg-bg-secondary">
 					<TrendingPanel
 						onSelectTerm={onSearch}
 						onSelectArticle={(id) => onOpenArticle(id)}
