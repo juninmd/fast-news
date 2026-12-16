@@ -149,7 +149,7 @@ export function WordsView({
 											>
 												<ArrowUpRight className="h-4 w-4 text-accent-primary" />
 												<span className="min-w-0">{a.title}</span>
-												<span className="font-mono text-[11px] text-text-secondary">
+												<span className="font-mono text-xs text-text-secondary">
 													{a.source}
 												</span>
 											</button>

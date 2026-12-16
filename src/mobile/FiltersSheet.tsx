@@ -156,7 +156,7 @@ export function FiltersSheet({
 					</button>
 				</div>
 
-				<p className="mt-3 font-mono text-[11px] uppercase tracking-wider text-text-secondary">
+				<p className="mt-3 font-mono text-xs text-text-secondary">
 					Credibilidade mínima
 				</p>
 				<div className="mt-2 flex flex-wrap gap-2">
@@ -177,7 +177,7 @@ export function FiltersSheet({
 					/>
 				</div>
 
-				<p className="mt-5 font-mono text-[11px] uppercase tracking-wider text-text-secondary">
+				<p className="mt-5 font-mono text-xs text-text-secondary">
 					Viés político
 				</p>
 				<div className="mt-2 flex flex-wrap gap-2">

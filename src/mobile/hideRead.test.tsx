@@ -79,7 +79,7 @@ describe("mobile hide-read filter", () => {
 		});
 
 		await waitFor(() =>
-			expect(within(readRow).getByText("lida")).toBeInTheDocument(),
+			expect(within(readRow).getByText("Lida")).toBeInTheDocument(),
 		);
 		expect(within(unreadRow).queryByText("lida")).toBeNull();
 	});

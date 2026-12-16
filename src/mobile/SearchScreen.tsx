@@ -107,7 +107,7 @@ export function SearchScreen({
 					<>
 						{recent.length > 0 && (
 							<section>
-								<h2 className="font-mono text-[11px] uppercase tracking-wider text-text-secondary">
+								<h2 className="font-mono text-xs text-text-secondary">
 									Recentes
 								</h2>
 								<ul className="mt-1">
@@ -127,7 +127,7 @@ export function SearchScreen({
 						)}
 						{suggestions.length > 0 && (
 							<section className={recent.length > 0 ? "mt-5" : ""}>
-								<h2 className="font-mono text-[11px] uppercase tracking-wider text-text-secondary">
+								<h2 className="font-mono text-xs text-text-secondary">
 									Em alta agora
 								</h2>
 								<div className="mt-2 flex flex-wrap gap-2">
@@ -152,7 +152,7 @@ export function SearchScreen({
 
 				{results !== null && !loading && (
 					<>
-						<h2 className="font-mono text-[11px] uppercase tracking-wider text-text-secondary">
+						<h2 className="font-mono text-xs text-text-secondary">
 							{results.length} resultados para “{query}”
 						</h2>
 						<div className="mt-1.5 border-t border-border-subtle">

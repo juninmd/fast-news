@@ -35,9 +35,7 @@ function Section({
 }) {
 	return (
 		<section className="mt-6">
-			<h2 className="font-mono text-[11px] uppercase tracking-wider text-text-secondary">
-				{title}
-			</h2>
+			<h2 className="font-mono text-xs text-text-secondary">{title}</h2>
 			{children}
 		</section>
 	);
@@ -159,7 +157,7 @@ export function ReaderScreen({
 				onScroll={onScroll}
 				className="flex-1 overflow-y-auto overscroll-contain px-5 pb-6"
 			>
-				<p className="font-mono text-[11px] uppercase tracking-wider text-text-secondary">
+				<p className="font-mono text-xs text-text-secondary">
 					{[category, source, timeAgoShort(when)].filter(Boolean).join(" · ")}
 				</p>
 				<h1 className="mt-2 font-display text-[27px] font-semibold leading-[1.22]">
@@ -176,7 +174,7 @@ export function ReaderScreen({
 
 				{full?.summary && (
 					<div className="mt-4 rounded-[14px] border border-border-subtle bg-bg-secondary px-4 py-3.5">
-						<span className="font-mono text-[11px] uppercase tracking-wider text-accent-primary">
+						<span className="font-mono text-xs text-accent-primary">
 							Resumo IA
 						</span>
 						<p className="mt-2 text-[15px] leading-[1.5]">{full.summary}</p>
@@ -208,7 +206,7 @@ export function ReaderScreen({
 										onClick={() => openExternal(c.url)}
 										className="flex min-h-14 w-full flex-col justify-center py-2 text-left"
 									>
-										<span className="font-mono text-xs uppercase tracking-wide text-text-secondary">
+										<span className="font-mono text-xs text-text-secondary">
 											{c.source} · {timeAgoShort(c.publishedAt)}
 										</span>
 										<span className="mt-0.5 text-sm leading-snug">
@@ -231,7 +229,7 @@ export function ReaderScreen({
 										onClick={() => openExternal(r.url)}
 										className="flex min-h-14 w-full flex-col justify-center py-2 text-left"
 									>
-										<span className="font-mono text-xs uppercase tracking-wide text-text-secondary">
+										<span className="font-mono text-xs text-text-secondary">
 											{r.source}
 										</span>
 										<span className="mt-0.5 text-sm leading-snug">

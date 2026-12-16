@@ -75,7 +75,7 @@ function TopStoryWidget() {
 		);
 	return (
 		<>
-			<p className="mb-2 font-mono text-[11px] uppercase text-text-secondary">
+			<p className="mb-2 font-mono text-xs uppercase text-text-secondary">
 				Top notícia agora
 			</p>
 			<p className="font-sans text-sm font-medium leading-snug text-text-primary">
@@ -115,7 +115,7 @@ function SidebarSection({
 				onClick={onToggle}
 				className="flex w-full items-center justify-between px-4 py-3 transition-colors hover:bg-bg-tertiary/40"
 			>
-				<span className="flex items-center gap-2 font-mono text-xs uppercase tracking-wide text-text-primary">
+				<span className="flex items-center gap-2 font-mono text-xs text-text-primary">
 					{icon}
 					{title}
 				</span>
@@ -188,14 +188,14 @@ export function Sidebar({ onFilterChange, sourcesStats = [] }: SidebarProps) {
 			</SidebarSection>
 
 			<SidebarSection
-				icon={<Filter className="h-3.5 w-3.5 text-accent-secondary" />}
+				icon={<Filter className="h-3.5 w-3.5 text-tone-ok" />}
 				title="Filtros"
 				expanded={expandedSections.filters}
 				onToggle={() => toggleSection("filters")}
 			>
 				<div className="space-y-4">
 					<div>
-						<label className="mb-2 block font-mono text-[11px] uppercase text-text-secondary">
+						<label className="mb-2 block font-mono text-xs uppercase text-text-secondary">
 							Empresa
 						</label>
 						<select
@@ -212,7 +212,7 @@ export function Sidebar({ onFilterChange, sourcesStats = [] }: SidebarProps) {
 						</select>
 					</div>
 					<div>
-						<label className="mb-2 block font-mono text-[11px] uppercase text-text-secondary">
+						<label className="mb-2 block font-mono text-xs uppercase text-text-secondary">
 							Categoria
 						</label>
 						<select
@@ -232,7 +232,7 @@ export function Sidebar({ onFilterChange, sourcesStats = [] }: SidebarProps) {
 			</SidebarSection>
 
 			<SidebarSection
-				icon={<BarChart3 className="h-3.5 w-3.5 text-accent-tertiary" />}
+				icon={<BarChart3 className="h-3.5 w-3.5 text-tone-danger" />}
 				title="Fontes"
 				expanded={expandedSections.stats}
 				onToggle={() => toggleSection("stats")}

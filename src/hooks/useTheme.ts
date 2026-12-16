@@ -33,7 +33,7 @@ export function useTheme() {
 		root.dataset.theme = theme;
 		document
 			.querySelector('meta[name="theme-color"]')
-			?.setAttribute("content", theme === "dark" ? "#0f0f0f" : "#eef1f5");
+			?.setAttribute("content", theme === "dark" ? "#080b12" : "#eef1f5");
 	}, [theme]);
 
 	const toggleTheme = () => {

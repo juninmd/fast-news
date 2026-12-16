@@ -117,7 +117,7 @@ export function SavedScreen({
 								<span className="line-clamp-2 text-base font-semibold leading-snug">
 									{h.title}
 								</span>
-								<span className="mt-1 block font-mono text-[11px] uppercase tracking-wider text-text-secondary">
+								<span className="mt-1 block font-mono text-xs text-text-secondary">
 									lida há {timeAgoShort(new Date(h.readAt))}
 								</span>
 							</button>

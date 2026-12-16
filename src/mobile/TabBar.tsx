@@ -29,7 +29,7 @@ export function TabBar({
 						type="button"
 						onClick={() => onChange(t.id)}
 						aria-current={on ? "page" : undefined}
-						className={`flex h-14 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] transition-all duration-300 active:scale-95 ${
+						className={`flex h-14 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-xs transition-all duration-300 active:scale-95 ${
 							on
 								? "bg-[var(--accent-soft)] font-semibold text-accent-primary"
 								: "font-medium text-text-secondary"

@@ -161,7 +161,7 @@ export function BriefingView({
 									>
 										<b>{String(i + 1).padStart(2, "0")}</b>
 										<span className="min-w-0">{it.title}</span>
-										<span className="font-mono text-[11px] text-text-secondary">
+										<span className="font-mono text-xs text-text-secondary">
 											{it.sourceCount > 1
 												? `${it.sourceCount} fontes`
 												: it.source}

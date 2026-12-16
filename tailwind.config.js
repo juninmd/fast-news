@@ -25,6 +25,12 @@ export default {
 					secondary: "var(--accent-secondary)",
 					tertiary: "var(--accent-tertiary)",
 				},
+				// Status text that passes AA on panels in both themes.
+				tone: {
+					ok: "var(--tone-ok)",
+					warn: "var(--tone-warn)",
+					danger: "var(--tone-danger)",
+				},
 				glow: "var(--accent-glow)",
 				border: {
 					subtle: "var(--border-subtle)",

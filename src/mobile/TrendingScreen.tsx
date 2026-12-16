@@ -45,13 +45,13 @@ function Spark({ values }: { values: number[] }) {
 function Growth({ term }: { term: TrendTerm }) {
 	if (term.previous === 0) {
 		return (
-			<span className="font-mono text-xs font-semibold uppercase text-accent-tertiary">
+			<span className="font-mono text-xs font-semibold uppercase text-tone-danger">
 				novo
 			</span>
 		);
 	}
 	return (
-		<span className="font-mono text-xs tabular-nums text-accent-secondary">
+		<span className="font-mono text-xs tabular-nums text-tone-ok">
 			↑ {term.growth.toFixed(term.growth >= 10 ? 0 : 1).replace(".", ",")}×
 		</span>
 	);
@@ -153,7 +153,7 @@ export function TrendingScreen({
 
 				{themes.length > 0 && report && (
 					<section aria-label="Editorias" className="mt-6">
-						<h2 className="font-mono text-[11px] uppercase tracking-wider text-text-secondary">
+						<h2 className="font-mono text-xs text-text-secondary">
 							Editorias · {report.totalArticles} notícias
 						</h2>
 						<div className="mt-2.5 flex h-2.5 gap-0.5 overflow-hidden rounded-full">
