@@ -11,8 +11,6 @@ RUN npm run build
 # ─── Runtime ───────────────────────────────────────────────────────────────────
 FROM node:22-alpine AS runtime
 
-RUN apk add --no-cache curl
-
 WORKDIR /app
 COPY package*.json .npmrc ./
 RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci --omit=dev --ignore-scripts

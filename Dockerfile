@@ -20,7 +20,6 @@ RUN pnpm run build
 
 # ─── Stage 3: Runtime ──────────────────────────────────────────────────────────
 FROM node:26-alpine AS runtime
-RUN apk add --no-cache curl
 WORKDIR /app
 
 # Copy pre-built node_modules (includes compiled native binaries) and dist
