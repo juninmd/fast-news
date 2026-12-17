@@ -6,7 +6,7 @@ import { CoverImage } from "./CoverImage";
 
 function Meta({ article }: { article: TopNewsArticle }) {
 	return (
-		<div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] uppercase tracking-wide text-text-secondary">
+		<div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs text-text-secondary">
 			<span>{article.category}</span>
 			<span className="text-faint">·</span>
 			<span className="truncate">{article.source}</span>
@@ -19,7 +19,7 @@ function Meta({ article }: { article: TopNewsArticle }) {
 function Coverage({ article }: { article: TopNewsArticle }) {
 	if (article.sourceCount < 2) return null;
 	return (
-		<span className="inline-flex items-center gap-1 bg-accent-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent-primary">
+		<span className="inline-flex items-center gap-1 bg-accent-primary/10 px-1.5 py-0.5 font-mono text-xs font-semibold text-accent-primary">
 			<Layers className="h-3 w-3" />
 			{article.sourceCount} fontes
 		</span>
@@ -53,7 +53,7 @@ function Lead({
 				/>
 			</button>
 			<div className="flex min-w-0 flex-col">
-				<span className="mb-2 inline-flex w-fit items-center bg-accent-primary px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-bg-primary">
+				<span className="mb-2 inline-flex w-fit items-center bg-accent-primary px-2 py-0.5 font-mono text-xs font-bold text-bg-primary">
 					Destaque
 				</span>
 				<Meta article={article} />
@@ -69,7 +69,7 @@ function Lead({
 				)}
 				<div className="mt-4 flex items-center gap-2">
 					<Coverage article={article} />
-					<span className="font-mono text-[11px] text-text-secondary">
+					<span className="font-mono text-xs text-text-secondary">
 						{article.articleCount && article.articleCount > article.sourceCount
 							? `${article.articleCount} reportagens`
 							: null}
@@ -78,7 +78,7 @@ function Lead({
 						href={article.url}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="ml-auto inline-flex items-center gap-1 font-mono text-[11px] text-text-secondary hover:text-accent-primary"
+						className="ml-auto inline-flex items-center gap-1 font-mono text-xs text-text-secondary hover:text-accent-primary"
 					>
 						Ler reportagem
 						<ExternalLink className="h-3 w-3" />
@@ -94,7 +94,7 @@ function Lead({
 									rel="noopener noreferrer"
 									className="group/link flex items-baseline gap-3 px-3 py-1.5 text-[13px] hover:bg-bg-secondary"
 								>
-									<span className="w-24 shrink-0 truncate font-mono text-[11px] uppercase tracking-wide text-text-secondary">
+									<span className="w-24 shrink-0 truncate font-mono text-xs text-text-secondary">
 										{o.source}
 									</span>
 									<span className="min-w-0 flex-1 text-text-primary group-hover/link:text-accent-primary">
@@ -132,7 +132,7 @@ function Tile({
 				className="h-16 w-24 shrink-0"
 			/>
 			<span className="min-w-0 flex-1">
-				<span className="mb-1 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wide text-text-secondary">
+				<span className="mb-1 flex items-center gap-2 font-mono text-xs text-text-secondary">
 					<span className="tabular-nums text-text-secondary/60">
 						{String(rank).padStart(2, "0")}
 					</span>
@@ -145,7 +145,7 @@ function Tile({
 					{article.title}
 				</span>
 				{article.sourceCount > 1 && (
-					<span className="mt-1 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-accent-primary">
+					<span className="mt-1 inline-flex items-center gap-1 font-mono text-xs font-semibold text-accent-primary">
 						<Layers className="h-3 w-3" />
 						{article.sourceCount} fontes
 					</span>
@@ -182,10 +182,10 @@ export function TopNewsSection({
 	return (
 		<section className="h-full min-w-0 border border-border-subtle">
 			<div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-border-subtle bg-bg-secondary px-4 py-2">
-				<h2 className="font-mono text-xs font-semibold uppercase tracking-widest text-text-primary">
+				<h2 className="font-mono text-xs font-semibold text-text-primary">
 					Em alta agora
 				</h2>
-				<span className="font-mono text-[11px] text-text-secondary">
+				<span className="font-mono text-xs text-text-secondary">
 					mesma notícia, várias fontes
 				</span>
 			</div>

@@ -55,7 +55,7 @@ export function SourcePreview({ link, children }: SourcePreviewProps) {
 					role="tooltip"
 					className="pointer-events-none absolute bottom-full left-0 z-20 mb-2 block w-64 max-w-[80vw] border border-border-subtle bg-bg-secondary p-3 text-left shadow-xl animate-slide-up motion-reduce:animate-none"
 				>
-					<span className="block font-mono text-[10px] uppercase tracking-wide text-text-secondary">
+					<span className="block font-mono text-xs text-text-secondary">
 						{link.source} · {timeAgoShort(link.publishedAt)}
 					</span>
 					<span className="mt-1 block font-sans text-sm font-medium normal-case leading-snug tracking-normal text-text-primary">

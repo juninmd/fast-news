@@ -57,13 +57,13 @@ function Sparkline({ values }: { values: number[] }) {
 function Growth({ term }: { term: TrendTerm }) {
 	if (term.previous === 0) {
 		return (
-			<span className="font-mono text-[10px] font-semibold uppercase tracking-wide text-accent-tertiary">
+			<span className="font-mono text-xs font-semibold text-tone-danger">
 				novo
 			</span>
 		);
 	}
 	return (
-		<span className="font-mono text-[11px] tabular-nums text-accent-secondary">
+		<span className="font-mono text-xs tabular-nums text-tone-ok">
 			↑ {term.growth.toFixed(term.growth >= 10 ? 0 : 1)}×
 		</span>
 	);
@@ -151,9 +151,9 @@ export function TrendingPanel({
 				<div className="flex items-center gap-2">
 					<h2
 						id="trending-title"
-						className="flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-widest text-text-primary"
+						className="flex items-center gap-1.5 font-mono text-xs font-semibold text-text-primary"
 					>
-						<Flame className="h-3.5 w-3.5 text-accent-tertiary" />
+						<Flame className="h-3.5 w-3.5 text-tone-danger" />
 						Temas em alta
 					</h2>
 
@@ -168,7 +168,7 @@ export function TrendingPanel({
 							role="tab"
 							aria-selected={activeTab === "portais"}
 							onClick={() => setActiveTab("portais")}
-							className={`px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide transition-colors ${
+							className={`px-2 py-0.5 font-mono text-xs transition-colors ${
 								activeTab === "portais"
 									? "bg-accent-primary text-white font-semibold"
 									: "text-text-secondary hover:text-text-primary"
@@ -181,7 +181,7 @@ export function TrendingPanel({
 							role="tab"
 							aria-selected={activeTab === "twitter"}
 							onClick={() => setActiveTab("twitter")}
-							className={`inline-flex items-center gap-1 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide transition-colors ${
+							className={`inline-flex items-center gap-1 px-2 py-0.5 font-mono text-xs transition-colors ${
 								activeTab === "twitter"
 									? "bg-accent-primary text-white font-semibold"
 									: "text-text-secondary hover:text-text-primary"
@@ -202,7 +202,7 @@ export function TrendingPanel({
 								type="button"
 								onClick={() => setHours(w.hours)}
 								aria-pressed={hours === w.hours}
-								className={`border border-border-subtle px-2 py-0.5 font-mono text-[11px] transition-colors first:border-r-0 last:border-l-0 ${
+								className={`border border-border-subtle px-2 py-0.5 font-mono text-xs transition-colors first:border-r-0 last:border-l-0 ${
 									hours === w.hours
 										? "bg-accent-primary text-white"
 										: "text-text-secondary hover:text-text-primary"
@@ -219,7 +219,7 @@ export function TrendingPanel({
 					<button
 						type="button"
 						onClick={handleOpenArticle}
-						className="inline-flex items-center gap-1 border border-accent-primary/40 bg-accent-primary/10 px-2 py-0.5 font-mono text-[11px] font-medium text-accent-primary hover:bg-accent-primary/20 transition-colors"
+						className="inline-flex items-center gap-1 border border-accent-primary/40 bg-accent-primary/10 px-2 py-0.5 font-mono text-xs font-medium text-accent-primary hover:bg-accent-primary/20 transition-colors"
 						title="Abrir cobertura jornalística completa com análise dos tweets"
 					>
 						<FileText className="h-3 w-3" />
@@ -275,7 +275,7 @@ export function TrendingPanel({
 															}}
 														/>
 													</span>
-													<span className="w-44 shrink-0 text-right font-mono text-[11px] tabular-nums text-text-secondary">
+													<span className="w-44 shrink-0 text-right font-mono text-xs tabular-nums text-text-secondary">
 														<AnimatedNumber value={t.sources} /> fontes ·{" "}
 														<AnimatedNumber value={t.count} /> notícias
 													</span>
@@ -291,7 +291,7 @@ export function TrendingPanel({
 
 					{themes.length > 0 && (
 						<div className="border-t border-border-subtle px-4 py-3">
-							<p className="mb-2 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wide text-text-secondary">
+							<p className="mb-2 flex items-center gap-1.5 font-mono text-xs text-text-secondary">
 								<TrendingUp className="h-3 w-3" />
 								Editorias · {report?.totalArticles ?? 0} notícias
 							</p>
@@ -314,14 +314,14 @@ export function TrendingPanel({
 								{themes.map((th) => (
 									<li
 										key={th.theme}
-										className="font-mono text-[11px] text-text-secondary"
+										className="font-mono text-xs text-text-secondary"
 									>
 										<span className="text-text-primary">{th.theme}</span>{" "}
 										<span className="tabular-nums">
 											{Math.round(th.share * 100)}%
 										</span>
 										{th.growth >= 1.5 && th.previous > 0 && (
-											<span className="ml-1 text-accent-secondary">↑</span>
+											<span className="ml-1 text-tone-ok">↑</span>
 										)}
 									</li>
 								))}
@@ -339,8 +339,8 @@ export function TrendingPanel({
 						<div className="flex items-start justify-between gap-3">
 							<div>
 								<div className="flex items-center gap-1.5">
-									<span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-									<span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-text-primary">
+									<span className="inline-block h-2 w-2 rounded-full bg-tone-ok animate-pulse" />
+									<span className="font-mono text-xs font-semibold text-text-primary">
 										Trending Topics Brasil
 									</span>
 								</div>
@@ -390,13 +390,13 @@ export function TrendingPanel({
 															{topic.name}
 														</span>
 														{topic.volume && (
-															<span className="font-mono text-[10px] text-text-secondary bg-bg-secondary px-1.5 py-0.2 rounded border border-border-subtle">
+															<span className="font-mono text-xs text-text-secondary bg-bg-secondary px-1.5 py-0.2 rounded border border-border-subtle">
 																{topic.volume}
 															</span>
 														)}
 													</div>
 													<div className="mt-0.5">
-														<span className="font-mono text-[10px] font-medium uppercase tracking-wider text-accent-secondary">
+														<span className="font-mono text-xs font-medium text-tone-ok">
 															{topic.category}
 														</span>
 													</div>
@@ -431,7 +431,7 @@ export function TrendingPanel({
 											{/* Expandable Sample Tweets */}
 											{isExpanded && topic.sampleTweets.length > 0 && (
 												<div className="mt-2.5 space-y-2 border-l-2 border-accent-primary/40 pl-3">
-													<p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-text-primary flex items-center gap-1">
+													<p className="font-mono text-xs font-semibold text-text-primary flex items-center gap-1">
 														<MessageSquare className="h-3 w-3 text-accent-primary" />
 														Vozes no X (Tweets em destaque)
 													</p>
@@ -441,7 +441,7 @@ export function TrendingPanel({
 															key={tweet.id}
 															className="rounded border border-border-subtle bg-bg-secondary/40 p-2.5 text-xs"
 														>
-															<div className="flex items-center justify-between text-[11px] mb-1">
+															<div className="flex items-center justify-between text-xs mb-1">
 																<div className="flex items-center gap-1">
 																	<span className="font-semibold text-text-primary">
 																		{tweet.authorName}
@@ -451,7 +451,7 @@ export function TrendingPanel({
 																	</span>
 																	{tweet.authorVerified && (
 																		<span
-																			className="text-accent-primary text-[10px]"
+																			className="text-accent-primary text-xs"
 																			title="Verificado"
 																		>
 																			✓
@@ -459,7 +459,7 @@ export function TrendingPanel({
 																	)}
 																</div>
 																{tweet.timestamp && (
-																	<span className="text-[10px] text-text-secondary">
+																	<span className="text-xs text-text-secondary">
 																		{tweet.timestamp}
 																	</span>
 																)}
@@ -469,7 +469,7 @@ export function TrendingPanel({
 																"{tweet.text}"
 															</p>
 
-															<div className="flex items-center justify-between pt-1 border-t border-border-subtle/50 text-[10px] text-text-secondary">
+															<div className="flex items-center justify-between pt-1 border-t border-border-subtle/50 text-xs text-text-secondary">
 																<div className="flex items-center gap-3">
 																	{tweet.likes && <span>❤️ {tweet.likes}</span>}
 																	{tweet.retweets && (

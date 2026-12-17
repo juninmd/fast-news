@@ -25,7 +25,7 @@ export function SourceStack({ source, sourceCount, others }: SourceStackProps) {
 
 	return (
 		<div className="mt-3">
-			<div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-text-secondary">
+			<div className="flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-text-secondary">
 				<button
 					type="button"
 					onClick={() => setOpen((v) => !v)}
@@ -60,13 +60,13 @@ export function SourceStack({ source, sourceCount, others }: SourceStackProps) {
 								rel="noopener noreferrer"
 								className="group/link flex items-start gap-3 px-3 py-2 text-sm transition-colors hover:bg-bg-tertiary/60"
 							>
-								<span className="w-28 shrink-0 truncate pt-0.5 font-mono text-[11px] uppercase tracking-wide text-text-secondary">
+								<span className="w-28 shrink-0 truncate pt-0.5 font-mono text-xs text-text-secondary">
 									{o.source}
 								</span>
 								<span className="min-w-0 flex-1 leading-snug text-text-primary group-hover/link:text-accent-primary">
 									{o.title}
 								</span>
-								<span className="shrink-0 pt-0.5 font-mono text-[11px] tabular-nums text-text-secondary">
+								<span className="shrink-0 pt-0.5 font-mono text-xs tabular-nums text-text-secondary">
 									{timeAgoShort(o.publishedAt)}
 								</span>
 								<ExternalLink className="mt-0.5 h-3 w-3 shrink-0 text-text-secondary opacity-0 transition-opacity group-hover/link:opacity-100" />

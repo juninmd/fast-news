@@ -37,10 +37,10 @@ export function StoryTimeline({ events }: Props) {
 
 							<div className="border border-border-subtle p-3">
 								<div className="mb-1 flex items-center gap-2">
-									<span className="border border-border-subtle px-1.5 py-0.5 font-mono text-[11px] capitalize text-text-secondary">
+									<span className="border border-border-subtle px-1.5 py-0.5 font-mono text-xs capitalize text-text-secondary">
 										{event.eventType.replace("_", " ")}
 									</span>
-									<span className="ml-auto font-mono text-[11px] text-text-secondary">
+									<span className="ml-auto font-mono text-xs text-text-secondary">
 										{date.toLocaleDateString("pt-BR")}{" "}
 										{date.toLocaleTimeString("pt-BR", {
 											hour: "2-digit",

@@ -23,12 +23,19 @@ interface SourceHealth {
 	articlesLast24h: number;
 }
 
+// Status colors come from the AA tone tokens, so they read in both themes.
 const STATUS_STYLE: Record<SourceHealth["status"], string> = {
-	healthy: "text-green-400",
-	degraded: "text-yellow-400",
-	quarantined: "text-red-400",
+	healthy: "text-tone-ok",
+	degraded: "text-tone-warn",
+	quarantined: "text-tone-danger",
 	disabled: "text-text-secondary",
 	unknown: "text-text-secondary",
+};
+
+const DEPENDENCY_LABEL: Record<string, string> = {
+	database: "Banco de dados",
+	redis: "Redis",
+	ollama: "Ollama",
 };
 
 const STATUS_LABEL: Record<SourceHealth["status"], string> = {
@@ -47,6 +54,18 @@ interface HealthData {
 		redis: { status: string; latencyMs: number };
 		ollama: { status: string; latencyMs: number };
 	};
+}
+
+/** "No ar" in green or "Fora do ar" in red, with a dot, so the state reads at a glance. */
+function ServiceState({ up }: { up: boolean }) {
+	return (
+		<span
+			className={`inline-flex items-center gap-2 ${up ? "text-tone-ok" : "text-tone-danger"}`}
+		>
+			<span aria-hidden className="size-2.5 shrink-0 rounded-full bg-current" />
+			{up ? "No ar" : "Fora do ar"}
+		</span>
+	);
 }
 
 export function StatusPanel() {
@@ -118,14 +137,14 @@ export function StatusPanel() {
 	return (
 		<div className="space-y-6">
 			{/* Health dashboard */}
-			<div className="grid grid-cols-1 md:grid-cols-3 gap-4 animate-fade-in">
+			<div className="grid grid-cols-1 gap-4 md:grid-cols-3">
 				{health &&
-					Object.entries(health.dependencies).map(([name, status]) => (
+					Object.entries(health.dependencies ?? {}).map(([name, status]) => (
 						<StatTile
 							key={name}
-							label={name}
-							value={status.status === "up" ? "🟢 Ativo" : "🔴 Fora do Ar"}
-							hint={`Latência: ${status.latencyMs ?? 0}ms`}
+							label={DEPENDENCY_LABEL[name] ?? name}
+							value={<ServiceState up={status.status === "up"} />}
+							hint={`Latência: ${status.latencyMs ?? 0} ms`}
 							tone={status.status === "up" ? "success" : "danger"}
 						/>
 					))}
@@ -133,8 +152,8 @@ export function StatusPanel() {
 
 			{/* Source health: failing feeds are quarantined automatically with backoff */}
 			{sources && (
-				<div className="p-6 rounded-xl bg-bg-secondary border border-border-subtle space-y-3 animate-fade-in">
-					<h3 className="text-md font-semibold text-text-primary">
+				<section className="pulso-panel space-y-3 p-5">
+					<h3 className="font-display text-lg font-bold text-text-primary">
 						Saúde das fontes
 					</h3>
 					<div className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -158,7 +177,7 @@ export function StatusPanel() {
 									<span className={`font-medium ${STATUS_STYLE[s.status]}`}>
 										{s.name}
 									</span>
-									<span className="ml-2 text-xs text-text-secondary">
+									<span className="ml-2 text-[13px] text-text-secondary">
 										{s.consecutiveFailures} falhas seguidas
 										{s.lastSuccessAt
 											? ` · último sucesso ${new Date(s.lastSuccessAt).toLocaleString("pt-BR")}`
@@ -168,57 +187,58 @@ export function StatusPanel() {
 											: ""}
 									</span>
 									{s.lastError && (
-										<p className="text-xs text-text-secondary truncate">
+										<p className="truncate text-[13px] text-text-secondary">
 											{s.lastError}
 										</p>
 									)}
 								</li>
 							))}
 					</ul>
-				</div>
+				</section>
 			)}
 
 			{/* Feeds CRUD */}
-			<div className="p-6 rounded-xl bg-bg-secondary border border-border-subtle space-y-4 animate-fade-in">
-				<h3 className="text-md font-semibold text-text-primary">
-					Gerenciador de RSS Feeds
+			<section className="pulso-panel space-y-4 p-5">
+				<h3 className="font-display text-lg font-bold text-text-primary">
+					Feeds RSS
 				</h3>
 				<form
 					onSubmit={handleAdd}
-					className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-bg-tertiary/40 p-4 rounded-xl border border-border-subtle"
+					className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_2fr_1fr_auto]"
 				>
 					<input
 						placeholder="Nome"
+						aria-label="Nome do feed"
 						value={newFeed.name}
 						onChange={(e) => setNewFeed({ ...newFeed, name: e.target.value })}
-						className="bg-bg-tertiary border border-border-subtle rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-accent-primary"
+						className="pulso-field"
 					/>
 					<input
 						placeholder="URL do RSS"
+						aria-label="URL do RSS"
+						type="url"
 						value={newFeed.url}
 						onChange={(e) => setNewFeed({ ...newFeed, url: e.target.value })}
-						className="bg-bg-tertiary border border-border-subtle rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-accent-primary"
+						className="pulso-field"
 					/>
 					<input
 						placeholder="Categoria"
+						aria-label="Categoria"
 						value={newFeed.category}
 						onChange={(e) =>
 							setNewFeed({ ...newFeed, category: e.target.value })
 						}
-						className="bg-bg-tertiary border border-border-subtle rounded-lg px-3 py-1.5 text-sm text-text-primary outline-none focus:border-accent-primary"
+						className="pulso-field"
 					/>
-					<button
-						type="submit"
-						className="px-4 py-1.5 rounded-lg bg-accent-primary text-white hover:bg-accent-primary/80 transition-colors text-sm font-semibold"
-					>
-						+ Adicionar Feed
+					<button type="submit" className="pulso-btn">
+						Adicionar feed
 					</button>
 				</form>
 
 				<div className="overflow-x-auto">
 					<table className="min-w-full text-left text-sm">
 						<thead>
-							<tr className="border-b border-border-subtle text-text-secondary">
+							<tr className="border-b border-border-subtle text-[13px] text-text-secondary">
 								<th className="py-2">Nome</th>
 								<th className="py-2">URL</th>
 								<th className="py-2">Categoria</th>
@@ -233,7 +253,7 @@ export function StatusPanel() {
 										{feed.name}
 									</td>
 									<td
-										className="py-3 text-xs text-text-secondary max-w-[200px] truncate"
+										className="max-w-[200px] truncate py-3 text-[13px] text-text-secondary"
 										title={feed.url}
 									>
 										{feed.url}
@@ -243,10 +263,11 @@ export function StatusPanel() {
 										<button
 											type="button"
 											onClick={() => handleToggle(feed.id, feed.isActive)}
-											className={`text-xs px-2.5 py-1 rounded-full font-semibold transition-colors ${
+											aria-pressed={feed.isActive}
+											className={`min-h-8 rounded-full border px-3 text-[13px] font-semibold transition-colors ${
 												feed.isActive
-													? "bg-green-500/10 text-green-400 border border-green-500/30"
-													: "bg-red-500/10 text-red-400 border border-red-500/30"
+													? "border-tone-ok/40 bg-tone-ok/10 text-tone-ok"
+													: "border-tone-danger/40 bg-tone-danger/10 text-tone-danger"
 											}`}
 										>
 											{feed.isActive ? "Ativo" : "Inativo"}
@@ -256,7 +277,7 @@ export function StatusPanel() {
 										<button
 											type="button"
 											onClick={() => handleDelete(feed.id)}
-											className="text-red-400 hover:text-red-300 text-xs font-semibold"
+											className="min-h-8 px-2 text-[13px] font-semibold text-tone-danger hover:underline"
 										>
 											Excluir
 										</button>
@@ -266,7 +287,7 @@ export function StatusPanel() {
 						</tbody>
 					</table>
 				</div>
-			</div>
+			</section>
 		</div>
 	);
 }

@@ -2,15 +2,15 @@ import type { ArticleNode, StoryDetail } from "../../hooks/useStories";
 import { StoryTimeline } from "./StoryTimeline";
 
 const IMPACT_COLORS: Record<string, string> = {
-	critical: "text-accent-tertiary",
-	high: "text-accent-tertiary/90",
+	critical: "text-tone-danger",
+	high: "text-tone-danger/90",
 	medium: "text-text-secondary",
-	low: "text-accent-secondary",
+	low: "text-tone-ok",
 };
 
 const SIGNAL_COLORS: Record<string, string> = {
-	bullish: "text-accent-secondary",
-	bearish: "text-accent-tertiary",
+	bullish: "text-tone-ok",
+	bearish: "text-tone-danger",
 	neutral: "text-text-secondary",
 };
 
@@ -36,11 +36,11 @@ export function StoryDetailModal({ detail, onClose, onArticleClick }: Props) {
 				<div className="sticky top-0 flex items-start gap-3 border-b border-border-subtle bg-bg-primary p-4">
 					<div className="flex-1">
 						<div className="mb-1 flex items-center gap-2">
-							<span className="border border-border-subtle px-2 py-0.5 font-mono text-[11px] text-text-secondary">
+							<span className="border border-border-subtle px-2 py-0.5 font-mono text-xs text-text-secondary">
 								{story.category}
 							</span>
 							<span
-								className={`font-mono text-[11px] font-semibold uppercase ${IMPACT_COLORS[story.impactLevel]}`}
+								className={`font-mono text-xs font-semibold uppercase ${IMPACT_COLORS[story.impactLevel]}`}
 							>
 								Impacto {story.impactLevel}
 							</span>
@@ -76,7 +76,7 @@ export function StoryDetailModal({ detail, onClose, onArticleClick }: Props) {
 				<div className="space-y-6 p-4">
 					{story.worldImpact && (
 						<section>
-							<h3 className="mb-2 font-mono text-[11px] uppercase tracking-wide text-text-secondary">
+							<h3 className="mb-2 font-mono text-xs text-text-secondary">
 								Impacto no Mundo
 							</h3>
 							<p className="border border-border-subtle p-3 text-sm text-text-primary">
@@ -87,7 +87,7 @@ export function StoryDetailModal({ detail, onClose, onArticleClick }: Props) {
 
 					{story.affectedAssets?.length > 0 && (
 						<section>
-							<h3 className="mb-2 font-mono text-[11px] uppercase tracking-wide text-text-secondary">
+							<h3 className="mb-2 font-mono text-xs text-text-secondary">
 								Ativos Afetados
 							</h3>
 							<div className="flex flex-wrap gap-2">
@@ -96,9 +96,9 @@ export function StoryDetailModal({ detail, onClose, onArticleClick }: Props) {
 										key={asset}
 										className={`border px-3 py-1 font-mono text-xs font-semibold ${
 											signal === "bullish"
-												? "border-accent-secondary/40 text-accent-secondary"
+												? "border-accent-secondary/40 text-tone-ok"
 												: signal === "bearish"
-													? "border-accent-tertiary/40 text-accent-tertiary"
+													? "border-accent-tertiary/40 text-tone-danger"
 													: "border-accent-primary/40 text-accent-primary"
 										}`}
 									>
@@ -111,7 +111,7 @@ export function StoryDetailModal({ detail, onClose, onArticleClick }: Props) {
 
 					{timeline.length > 0 && (
 						<section>
-							<h3 className="mb-3 font-mono text-[11px] uppercase tracking-wide text-text-secondary">
+							<h3 className="mb-3 font-mono text-xs text-text-secondary">
 								Linha do Tempo ({timeline.length} eventos)
 							</h3>
 							<StoryTimeline events={timeline} />
@@ -119,7 +119,7 @@ export function StoryDetailModal({ detail, onClose, onArticleClick }: Props) {
 					)}
 
 					<section>
-						<h3 className="mb-2 font-mono text-[11px] uppercase tracking-wide text-text-secondary">
+						<h3 className="mb-2 font-mono text-xs text-text-secondary">
 							{articles.length} Artigos Correlacionados
 						</h3>
 						<div className="divide-y divide-border-subtle border border-border-subtle">
@@ -139,7 +139,7 @@ export function StoryDetailModal({ detail, onClose, onArticleClick }: Props) {
 										<p className="line-clamp-2 text-xs font-medium text-text-primary group-hover:text-accent-primary">
 											{article.title}
 										</p>
-										<p className="mt-0.5 font-mono text-[11px] text-text-secondary">
+										<p className="mt-0.5 font-mono text-xs text-text-secondary">
 											{article.source}
 										</p>
 									</div>

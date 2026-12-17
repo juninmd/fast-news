@@ -31,7 +31,7 @@
 	border-radius: 13px;
 	background: var(--text-primary);
 	color: var(--bg-primary);
-	font-family: var(--font-display, "Bricolage Grotesque Variable", sans-serif);
+	font-family: var(--font-display);
 	font-size: 20px;
 	font-weight: 800;
 }
@@ -60,8 +60,8 @@
 	gap: 3px;
 	width: 64px;
 	padding: 8px 0 6px;
-	border-radius: 14px;
-	font-size: 10.5px;
+	border-radius: var(--radius-md);
+	font-size: 12px;
 	font-weight: 600;
 	color: var(--text-secondary);
 	transition: color 0.2s;
@@ -90,16 +90,22 @@
 	background: var(--bg-tertiary);
 	animation: pulso-pop 0.35s var(--ease-spring);
 }
-/* Bridge: o Badge do Sonido cuida da pílula; aqui só o encaixe no trilho. */
-.pulso-rail-count {
+/* Bridge: o Badge do Sonido cuida da pílula; aqui só o encaixe no trilho
+   e no botão de filtros. */
+.pulso-rail-count,
+.pulso-icon-btn .pulso-count-badge {
 	position: absolute;
 	top: 3px;
-	right: 10px;
-	min-width: 16px;
-	height: 16px;
-	padding: 0 4px;
-	font-size: 9.5px;
+	right: 8px;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 5px;
+	font-size: 11px;
 	line-height: 1;
+}
+.pulso-icon-btn .pulso-count-badge {
+	top: -6px;
+	right: -6px;
 }
 .pulso-rail-spacer {
 	flex: 1;
@@ -161,7 +167,7 @@
 }
 .pulso-title {
 	margin-right: auto;
-	font-family: "Bricolage Grotesque Variable", sans-serif;
+	font-family: var(--font-display);
 	font-size: clamp(22px, 2.4vw, 30px);
 	font-weight: 800;
 	letter-spacing: -0.02em;
@@ -173,12 +179,13 @@
 	align-items: center;
 	gap: 10px;
 	width: min(380px, 40vw);
-	padding: 9px 12px;
+	min-height: max(40px, var(--hit));
+	padding: 0 12px;
 	border: 1px solid var(--border-subtle);
 	border-radius: 12px;
 	background: var(--bg-secondary);
 	color: var(--text-secondary);
-	font-size: 13px;
+	font-size: 14px;
 	text-align: left;
 	transition:
 		border-color 0.2s,
@@ -197,26 +204,19 @@
 	display: grid;
 	flex: none;
 	place-items: center;
-	width: 40px;
-	height: 40px;
+	width: max(40px, var(--hit));
+	height: max(40px, var(--hit));
 	border: 1px solid var(--border-subtle);
 	border-radius: 12px;
 	background: var(--bg-secondary);
 	color: var(--text-primary);
-	transition: transform 0.3s var(--ease-spring);
+	transition:
+		border-color 0.2s,
+		color 0.2s;
 }
 .pulso-icon-btn:hover {
-	transform: rotate(-8deg) scale(1.06);
-}
-.pulso-icon-btn .pulso-count-badge {
-	position: absolute;
-	top: -5px;
-	right: -5px;
-	min-width: 16px;
-	height: 16px;
-	padding: 0 4px;
-	font-size: 9.5px;
-	line-height: 1;
+	border-color: var(--accent-primary);
+	color: var(--accent-primary);
 }
 @media (max-width: 640px) {
 	.pulso-cmdk {
@@ -229,33 +229,34 @@
 }
 
 .pulso-view {
-	padding: 22px clamp(16px, 3vw, 40px) 48px;
+	padding: var(--space-6) clamp(16px, 3vw, 40px) 48px;
 	animation: pulso-rise 0.5s var(--ease-out);
 }
 
 /* ---------- Primitives ---------- */
+/* Section label: sentence case, no letter-spacing, readable size. */
 .pulso-eyebrow {
-	font-family: "JetBrains Mono Variable", monospace;
-	font-size: 11px;
-	letter-spacing: 0.14em;
-	text-transform: uppercase;
+	font-size: 13px;
+	font-weight: 600;
 	color: var(--text-secondary);
 }
 .pulso-panel {
 	min-width: 0;
 	border: 1px solid var(--border-subtle);
-	border-radius: 20px;
+	border-radius: var(--radius-lg);
 	background: var(--bg-secondary);
 }
 .pulso-chip {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	padding: 6px 12px;
+	min-height: var(--hit);
+	padding: 0 14px;
 	border: 1px solid var(--border-subtle);
 	border-radius: 999px;
 	background: var(--bg-secondary);
-	font-size: 13px;
+	font-size: 14px;
+	font-weight: 500;
 	color: var(--text-primary);
 	transition:
 		border-color 0.2s,
@@ -273,6 +274,77 @@
 	color: var(--bg-primary);
 }
 
+/* The one solid action of a section (retry, add, confirm). */
+.pulso-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: max(40px, var(--hit));
+	padding: 0 18px;
+	border-radius: 12px;
+	background: var(--accent-primary);
+	color: var(--sn-color-on-accent);
+	font-size: 14px;
+	font-weight: 700;
+	transition:
+		filter 0.2s,
+		transform 0.3s var(--ease-spring);
+}
+.pulso-btn:hover {
+	filter: brightness(1.08);
+}
+.pulso-btn:active {
+	transform: scale(0.97);
+}
+.pulso-btn:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+/* Text field that matches the chips and panels. */
+.pulso-field {
+	min-width: 0;
+	min-height: max(40px, var(--hit));
+	padding: 0 12px;
+	border: 1px solid var(--border-subtle);
+	border-radius: 12px;
+	background: var(--bg-primary);
+	color: var(--text-primary);
+	font-size: 14px;
+	transition: border-color 0.2s;
+}
+.pulso-field::placeholder {
+	color: var(--text-secondary);
+}
+.pulso-field:hover,
+.pulso-field:focus {
+	border-color: var(--accent-primary);
+}
+
+/* Error state: what failed and the one way to recover. */
+.pulso-error {
+	display: grid;
+	justify-items: center;
+	gap: 12px;
+	padding: 40px 16px;
+	text-align: center;
+}
+.pulso-error svg {
+	width: 28px;
+	height: 28px;
+	color: var(--tone-danger);
+}
+.pulso-error p {
+	max-width: 46ch;
+	color: var(--text-secondary);
+}
+.pulso-error strong {
+	font-family: var(--font-display);
+	font-size: 20px;
+	color: var(--text-primary);
+}
+
 .pulso-seg {
 	position: relative;
 	display: inline-flex;
@@ -283,9 +355,10 @@
 .pulso-seg button {
 	position: relative;
 	z-index: 1;
-	padding: 5px 11px;
+	min-height: 32px;
+	padding: 0 12px;
 	border-radius: 8px;
-	font-size: 12px;
+	font-size: 13px;
 	font-weight: 600;
 	color: var(--text-secondary);
 	transition: color 0.2s;
@@ -348,7 +421,7 @@
 }
 .pulso-brief-title {
 	margin: 10px 0 12px;
-	font-family: "Bricolage Grotesque Variable", sans-serif;
+	font-family: var(--font-display);
 	font-size: clamp(26px, 3vw, 40px);
 	font-weight: 800;
 	line-height: 1.04;
@@ -420,13 +493,16 @@
 		transform 0.3s var(--ease-spring);
 	animation: pulso-rise 0.5s var(--ease-out) both;
 }
+.pulso-history-item {
+	animation: pulso-rise 0.5s var(--ease-out) both;
+}
 .pulso-keypoint:hover {
 	background: color-mix(in srgb, var(--bg-secondary) 70%, transparent);
 	transform: translateX(4px);
 }
 .pulso-keypoint b {
-	font-family: "JetBrains Mono Variable", monospace;
-	font-size: 11px;
+	font-family: var(--font-mono);
+	font-size: 12px;
 	color: var(--accent-primary);
 }
 
@@ -446,8 +522,8 @@
 .pulso-ticker-track {
 	display: inline-flex;
 	gap: 42px;
-	font-family: "JetBrains Mono Variable", monospace;
-	font-size: 12.5px;
+	font-family: var(--font-mono);
+	font-size: 13px;
 	animation: pulso-tick 60s linear infinite;
 }
 .pulso-ticker:hover .pulso-ticker-track {
@@ -464,13 +540,14 @@
 	margin-bottom: 14px;
 }
 
-/* Bridge: a linha do feed que o Skeleton do Sonido preenche. */
+/* Bridge: o Skeleton do Sonido preenche um card com a mesma forma do feed,
+   então nada pula quando as matérias chegam. */
 .pulso-skeleton-card {
-	padding: 20px 0;
-	border-bottom: 1px solid var(--border-subtle);
-}
-.pulso-skeleton-card:last-child {
-	border-bottom: 0;
+	min-width: 0;
+	padding: var(--space-4);
+	border: 1px solid var(--border-subtle);
+	border-radius: var(--radius-lg);
+	background: var(--bg-secondary);
 }
 
 .pulso-bento {
@@ -479,7 +556,7 @@
 	grid-auto-flow: dense;
 	grid-auto-rows: auto;
 	align-items: stretch;
-	gap: 14px;
+	gap: var(--space-4);
 }
 @media (min-width: 900px) {
 	.pulso-bento .pulso-card--featured {
@@ -497,7 +574,7 @@
 	min-width: 0;
 	overflow: hidden;
 	border: 1px solid var(--border-subtle);
-	border-radius: 20px;
+	border-radius: var(--radius-lg);
 	background: var(--bg-secondary);
 	transition:
 		transform 0.45s var(--ease-spring),
@@ -529,20 +606,28 @@
 .pulso-card:hover .pulso-card-cover > * {
 	transform: scale(1.05);
 }
+/* One row with a mouse: the nine actions shrink (down to 24px, icon plus
+   breathing room) before they would wrap, so a 260px card still fits them.
+   With touch they keep the full 44px target and wrap instead. */
 .pulso-card-actions {
 	display: flex;
+	flex-wrap: nowrap;
 	align-items: center;
 	gap: 2px;
+	min-width: 0;
 	margin-top: auto;
+	margin-inline: -6px;
 	padding-top: 6px;
+	border-top: 1px solid var(--border-subtle);
 }
 .pulso-card-actions button,
 .pulso-card-actions a {
 	display: grid;
+	flex: 0 1 max(32px, var(--hit));
 	place-items: center;
-	width: 30px;
-	height: 30px;
-	border-radius: 9px;
+	min-width: 24px;
+	height: max(32px, var(--hit));
+	border-radius: var(--radius-sm);
 	color: var(--text-secondary);
 	transition:
 		transform 0.3s var(--ease-spring),
@@ -551,9 +636,35 @@
 }
 .pulso-card-actions button:hover,
 .pulso-card-actions a:hover {
-	transform: scale(1.15);
+	transform: scale(1.08);
 	background: var(--bg-tertiary);
 	color: var(--accent-primary);
+}
+.pulso-card-actions [data-tone="ok"] {
+	color: var(--tone-ok);
+}
+.pulso-card-actions [data-tone="danger"] {
+	color: var(--tone-danger);
+}
+.pulso-card-actions [data-tone="accent"] {
+	color: var(--accent-primary);
+}
+.pulso-card-status {
+	flex: none;
+	padding-inline: 4px;
+	font-size: 13px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+@media (pointer: coarse) {
+	.pulso-card-actions {
+		flex-wrap: wrap;
+	}
+	.pulso-card-actions button,
+	.pulso-card-actions a {
+		flex: none;
+		width: var(--hit);
+	}
 }
 .pulso-pop {
 	animation: pulso-pop 0.45s var(--ease-spring);
@@ -579,7 +690,7 @@
 	justify-content: center;
 	gap: 10px;
 	padding: 22px;
-	font-size: 13px;
+	font-size: 14px;
 	color: var(--text-secondary);
 }
 .pulso-dots i {
@@ -665,8 +776,9 @@
 	align-items: center;
 	gap: 10px;
 	width: 100%;
-	padding: 9px 10px;
-	border-radius: 10px;
+	min-height: var(--hit);
+	padding: 6px 10px;
+	border-radius: var(--radius-sm);
 	text-align: left;
 	font-size: 14px;
 	color: var(--text-primary);
@@ -677,8 +789,8 @@
 .pulso-palette-item small {
 	margin-left: auto;
 	flex: none;
-	font-family: "JetBrains Mono Variable", monospace;
-	font-size: 11px;
+	font-family: var(--font-mono);
+	font-size: 12px;
 	color: var(--text-secondary);
 }
 
@@ -691,7 +803,7 @@
 .pulso-story-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-	gap: 14px;
+	gap: var(--space-4);
 }
 .pulso-story-grid > * {
 	animation: pulso-card-in 0.6s var(--ease-out) both;
@@ -779,22 +891,18 @@
 	}
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.pulso-shell *,
-	.pulso-shell *::before,
-	.pulso-shell *::after,
-	.pulso-reader,
-	.pulso-palette,
-	.pulso-palette-box,
-	.pulso-drawer {
-		animation-duration: 0.01ms !important;
-		animation-iteration-count: 1 !important;
-		transition-duration: 0.01ms !important;
-	}
-}
-
 /* Off-screen cards skip layout and paint; the intrinsic size keeps the scrollbar steady. */
 .pulso-card {
 	content-visibility: auto;
 	contain-intrinsic-size: auto 420px;
+}
+
+/* Placeholder that holds the graph's height while its chunk loads. */
+.pulso-graph-slot {
+	min-height: 260px;
+}
+
+/* Infinite-scroll trigger at the end of the feed. */
+.pulso-sentinel {
+	height: 1px;
 }

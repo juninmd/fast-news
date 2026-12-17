@@ -1,21 +1,39 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NewsCard } from "./NewsCard";
 
 const sendToTelegram = vi.hoisted(() => vi.fn());
 const toggle = vi.hoisted(() => vi.fn());
-const bookmarked = vi.hoisted(() => ({ ids: new Set<string>() }));
+// Mirrors the real store: NewsCard is memoized, so it re-renders on a store
+// notification, not on a parent re-render with the same props.
+const bookmarked = vi.hoisted(() => ({
+	ids: new Set<string>(),
+	version: 0,
+	listeners: new Set<() => void>(),
+}));
 
 vi.mock("../../services/telegramService", () => ({
 	sendArticleToTelegram: sendToTelegram,
 }));
-vi.mock("../../hooks/useBookmarks", () => ({
-	useBookmarks: () => ({
-		toggle,
-		isBookmarked: (id: string) => bookmarked.ids.has(id),
-	}),
-}));
+vi.mock("../../hooks/useBookmarks", async () => {
+	const { useSyncExternalStore } = await import("react");
+	return {
+		useBookmarks: () => {
+			useSyncExternalStore(
+				(listener) => {
+					bookmarked.listeners.add(listener);
+					return () => bookmarked.listeners.delete(listener);
+				},
+				() => bookmarked.version,
+			);
+			return {
+				toggle,
+				isBookmarked: (id: string) => bookmarked.ids.has(id),
+			};
+		},
+	};
+});
 vi.mock("../../hooks/useReadingHistory", () => ({
 	useReadingHistory: () => ({ wasRead: (id: string) => id === "read-1" }),
 }));
@@ -89,7 +107,11 @@ describe("NewsCard", () => {
 		const { rerender } = render(<NewsCard {...base} />);
 		await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
 		expect(toggle).toHaveBeenCalledWith("a1");
-		bookmarked.ids.add("a1");
+		act(() => {
+			bookmarked.ids.add("a1");
+			bookmarked.version++;
+			for (const listener of bookmarked.listeners) listener();
+		});
 		rerender(<NewsCard {...base} />);
 		expect(
 			screen.getByRole("button", { name: "Remover dos salvos" }),

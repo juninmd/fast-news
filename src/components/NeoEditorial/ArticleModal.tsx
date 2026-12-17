@@ -180,7 +180,7 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 					className={`flex items-center justify-between px-5 py-3.5 border-b border-border-subtle flex-shrink-0 ${focusMode ? "bg-bg-secondary/95" : ""}`}
 				>
 					<div className="flex items-center gap-3">
-						<span className="text-xs text-text-secondary font-mono uppercase tracking-wider">
+						<span className="text-xs text-text-secondary font-mono">
 							{loading ? "Carregando..." : (article?.category ?? "")}
 						</span>
 						{!loading && article && (
@@ -316,7 +316,7 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 										{article.tags.map((tag) => (
 											<li
 												key={tag}
-												className="px-2 py-0.5 rounded-full border border-border-subtle font-mono text-[10px] uppercase tracking-wide text-text-secondary"
+												className="px-2 py-0.5 rounded-full border border-border-subtle font-mono text-xs text-text-secondary"
 											>
 												{tag}
 											</li>
@@ -334,7 +334,7 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 								{/* Related */}
 								{related.length > 0 && (
 									<div className="mt-6 pt-4 border-t border-border-subtle">
-										<p className="text-xs text-text-secondary uppercase tracking-wider mb-3">
+										<p className="text-xs text-text-secondary mb-3">
 											Relacionadas
 										</p>
 										<ul className="space-y-2">

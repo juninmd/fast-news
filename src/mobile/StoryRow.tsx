@@ -6,16 +6,14 @@ const short = (s: string) => (s.length > 24 ? `${s.slice(0, 23)}…` : s);
 
 export function Meta({ children }: { children: React.ReactNode }) {
 	return (
-		<span className="font-mono text-[11px] uppercase tracking-wider text-text-secondary">
-			{children}
-		</span>
+		<span className="font-mono text-xs text-text-secondary">{children}</span>
 	);
 }
 
 export function ReadBadge() {
 	return (
-		<span className="rounded border border-border-subtle px-1.5 font-mono text-[11px] uppercase tracking-wider">
-			lida
+		<span className="rounded border border-border-subtle px-1.5 font-mono text-xs">
+			Lida
 		</span>
 	);
 }

@@ -112,12 +112,16 @@
 }
 
 /* ---------- Glass ---------- */
-.pulso-panel,
+/* Only the sticky chrome is frosted. Panels sit on the drifting aurora, so a
+   backdrop blur there would be recomputed on every animation frame. */
 .pulso-topbar,
 .pulso-rail {
 	background: color-mix(in srgb, var(--bg-secondary) 74%, transparent);
 	backdrop-filter: blur(18px) saturate(1.4);
 	-webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+.pulso-panel {
+	background: color-mix(in srgb, var(--bg-secondary) 90%, transparent);
 }
 .pulso-topbar {
 	background: color-mix(in srgb, var(--bg-primary) 62%, transparent);
@@ -162,13 +166,7 @@
 		var(--accent-primary)
 	);
 	color: #fff;
-	animation: aurora-hue 14s linear infinite;
 	box-shadow: 0 8px 24px -8px var(--accent-primary);
-}
-@keyframes aurora-hue {
-	to {
-		filter: hue-rotate(360deg);
-	}
 }
 .pulso-rail-ink {
 	position: absolute;

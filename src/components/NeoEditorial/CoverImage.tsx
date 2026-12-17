@@ -10,6 +10,8 @@ interface CoverImageProps {
 	eager?: boolean;
 	/** The article has a video: a play badge marks the cover. */
 	video?: boolean;
+	/** Hairline border; off when the parent card already draws one. */
+	framed?: boolean;
 }
 
 function PlayBadge() {
@@ -54,8 +56,10 @@ export function CoverImage({
 	className = "",
 	eager = false,
 	video = false,
+	framed = true,
 }: CoverImageProps) {
 	const [failed, setFailed] = useState(false);
+	const frame = framed ? "border border-border-subtle" : "";
 
 	if (!src || failed) {
 		const hue = hueFor(category || source);
@@ -63,7 +67,7 @@ export function CoverImage({
 			<div
 				role="img"
 				aria-label={`Sem imagem — ${source}`}
-				className={`relative flex items-center justify-center overflow-hidden border border-border-subtle ${className}`}
+				className={`relative flex items-center justify-center overflow-hidden ${frame} ${className}`}
 				style={{
 					background: `radial-gradient(120% 90% at 15% 10%, hsl(${hue} 85% 62% / 0.9), transparent 60%), linear-gradient(135deg, hsl(${hue} 70% 42%), hsl(${(hue + 50) % 360} 55% 14%))`,
 				}}
@@ -76,12 +80,12 @@ export function CoverImage({
 							"repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 11px)",
 					}}
 				/>
-				<div className="relative text-center text-white">
+				<div className="relative w-full text-center text-white">
 					<span className="block font-display text-3xl font-extrabold tracking-tight drop-shadow-sm">
 						{monogram(source)}
 					</span>
 					{category && (
-						<span className="mt-0.5 block font-mono text-[9px] uppercase tracking-widest opacity-80">
+						<span className="mx-auto mt-1 block max-w-[92%] truncate text-xs font-semibold opacity-85">
 							{category}
 						</span>
 					)}
@@ -93,7 +97,7 @@ export function CoverImage({
 
 	return (
 		<div
-			className={`relative overflow-hidden border border-border-subtle bg-bg-tertiary ${className}`}
+			className={`relative overflow-hidden ${frame} bg-bg-tertiary ${className}`}
 		>
 			<img
 				src={src}

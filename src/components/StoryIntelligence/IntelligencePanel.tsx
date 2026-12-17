@@ -1,16 +1,16 @@
 import type { StoryNode } from "../../hooks/useStories";
 
 const SIGNAL_CONFIG = {
-	bullish: { label: "Alta", color: "text-accent-secondary", arrow: "↑" },
-	bearish: { label: "Baixa", color: "text-accent-tertiary", arrow: "↓" },
+	bullish: { label: "Alta", color: "text-tone-ok", arrow: "↑" },
+	bearish: { label: "Baixa", color: "text-tone-danger", arrow: "↓" },
 	neutral: { label: "Neutro", color: "text-text-secondary", arrow: "→" },
 };
 
 const IMPACT_BADGE: Record<string, string> = {
-	critical: "border-accent-tertiary text-accent-tertiary",
-	high: "border-accent-tertiary/70 text-accent-tertiary/90",
+	critical: "border-accent-tertiary text-tone-danger",
+	high: "border-accent-tertiary/70 text-tone-danger/90",
 	medium: "border-border-subtle text-text-secondary",
-	low: "border-accent-secondary/60 text-accent-secondary",
+	low: "border-accent-secondary/60 text-tone-ok",
 };
 
 interface Props {
@@ -30,7 +30,7 @@ export function IntelligencePanel({ stories, onStoryClick }: Props) {
 		<div className="space-y-4">
 			{opportunities.length > 0 && (
 				<section>
-					<h3 className="mb-2 font-mono text-[11px] uppercase tracking-wide text-text-secondary">
+					<h3 className="mb-2 font-mono text-xs text-text-secondary">
 						Sinais de Mercado
 					</h3>
 					<div className="divide-y divide-border-subtle border border-border-subtle">
@@ -55,7 +55,7 @@ export function IntelligencePanel({ stories, onStoryClick }: Props) {
 											{story.affectedAssets.slice(0, 3).map((a) => (
 												<span
 													key={a}
-													className="border border-border-subtle px-1.5 py-0.5 font-mono text-[11px] text-text-primary"
+													className="border border-border-subtle px-1.5 py-0.5 font-mono text-xs text-text-primary"
 												>
 													{a}
 												</span>
@@ -74,7 +74,7 @@ export function IntelligencePanel({ stories, onStoryClick }: Props) {
 
 			{critical.length > 0 && (
 				<section>
-					<h3 className="mb-2 font-mono text-[11px] uppercase tracking-wide text-text-secondary">
+					<h3 className="mb-2 font-mono text-xs text-text-secondary">
 						Riscos Geopolíticos
 					</h3>
 					<div className="divide-y divide-border-subtle border border-border-subtle">
@@ -86,7 +86,7 @@ export function IntelligencePanel({ stories, onStoryClick }: Props) {
 							>
 								<div className="mb-1 flex items-start gap-2">
 									<span
-										className={`border px-1.5 py-0.5 font-mono text-[11px] uppercase ${IMPACT_BADGE[story.impactLevel]}`}
+										className={`border px-1.5 py-0.5 font-mono text-xs uppercase ${IMPACT_BADGE[story.impactLevel]}`}
 									>
 										{story.impactLevel}
 									</span>

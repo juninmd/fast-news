@@ -225,7 +225,7 @@ export function CommandPalette({
 						autoComplete="off"
 						className="min-w-0 flex-1 bg-transparent text-base text-text-primary outline-none placeholder:text-text-secondary"
 					/>
-					<span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[10px] tracking-wider text-accent-primary">
+					<span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-xs text-accent-primary">
 						{query.trim().startsWith(">") ? "COMANDO" : "SEMÂNTICA"}
 					</span>
 				</div>
@@ -246,7 +246,7 @@ export function CommandPalette({
 						return (
 							<div key={item.key}>
 								{header && (
-									<div className="pulso-eyebrow px-2.5 pt-2.5 pb-1 text-[10px]">
+									<div className="pulso-eyebrow px-2.5 pt-2.5 pb-1 text-xs">
 										{item.group}
 									</div>
 								)}
@@ -267,7 +267,7 @@ export function CommandPalette({
 						);
 					})}
 				</div>
-				<div className="flex flex-wrap gap-4 border-t border-border-subtle px-4 py-2 font-mono text-[11px] text-text-secondary">
+				<div className="flex flex-wrap gap-4 border-t border-border-subtle px-4 py-2 font-mono text-xs text-text-secondary">
 					<span>↑↓ navegar</span>
 					<span>↵ abrir</span>
 					<span>&gt; comandos</span>

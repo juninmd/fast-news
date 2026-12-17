@@ -93,7 +93,7 @@ export function BriefingView({
 				</div>
 			)}
 
-			<div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+			<div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] xl:items-start">
 				<section
 					className="pulso-panel pulso-brief"
 					aria-labelledby="pulso-brief-title"
@@ -161,7 +161,7 @@ export function BriefingView({
 									>
 										<b>{String(i + 1).padStart(2, "0")}</b>
 										<span className="min-w-0">{it.title}</span>
-										<span className="font-mono text-[11px] text-text-secondary">
+										<span className="font-mono text-xs text-text-secondary">
 											{it.sourceCount > 1
 												? `${it.sourceCount} fontes`
 												: it.source}
