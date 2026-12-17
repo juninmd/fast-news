@@ -13,7 +13,7 @@ test.describe("Network error handling", () => {
 		await gotoFeed(page);
 
 		await expect(page.getByText("Failed to fetch articles")).toBeVisible();
-		const retryButton = page.getByRole("button", { name: "Retry" });
+		const retryButton = page.getByRole("button", { name: "Tentar de novo" });
 		await expect(retryButton).toBeVisible();
 
 		await page.route("**/api/news?**", (route) =>
