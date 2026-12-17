@@ -7,7 +7,7 @@ Fast News: AI-curated news. React (Vite) front, Express/TypeScript backend with 
 - Front: React 19, Vite 8, Tailwind 4, Vitest + Testing Library, Playwright (`e2e/`).
 - Backend (`backend/`, its own lockfile): Express, PostgreSQL/pgvector, Redis/Bull, Vercel AI SDK.
 - pnpm monorepo: `packages/mcp`, `packages/shared`. Site: `site/` (VitePress). Lint/format: Biome.
-- Versions differ by place: CI (`validate.yml`) uses Node 22 and pnpm 10.33.2; Docker uses `node:26`; `.nvmrc` says v20; `package.json` `packageManager` says pnpm 10.34.5. Do not assume one; check the file you touch.
+- Versions differ by place: CI (`validate.yml`) uses Node 22 and pnpm 10.33.2; Docker uses `node:26`; `.nvmrc` says v22 (vitest 5, jsdom 31 and undici 8 need Node 22+); `package.json` `packageManager` says pnpm 10.34.5. Do not assume one; check the file you touch.
 
 ## Commands
 

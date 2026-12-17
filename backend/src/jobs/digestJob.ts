@@ -1,4 +1,4 @@
-import cron from "node-cron";
+import cron, { type ScheduledTask } from "node-cron";
 import { config } from "../config/env.js";
 import { query } from "../database/client.js";
 import { getFastModel } from "../services/aiProvider.js";
@@ -151,7 +151,7 @@ export async function buildDigestContent(): Promise<{
 	return { content: normalizeDigest(text), topUrl: topArticles[0]?.url };
 }
 
-let task: cron.ScheduledTask | null = null;
+let task: ScheduledTask | null = null;
 
 export function startDigestJob(): void {
 	task = null;

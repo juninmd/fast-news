@@ -8,12 +8,7 @@ export const API = (
 ).replace(/\/$/, "");
 
 export type PushState =
-	| "loading"
-	| "unsupported"
-	| "unconfigured"
-	| "denied"
-	| "off"
-	| "on";
+	"loading" | "unsupported" | "unconfigured" | "denied" | "off" | "on";
 
 export function pushSupported(): boolean {
 	return (

@@ -114,18 +114,19 @@ const writes: Array<[string, string, unknown?]> = [
 ];
 
 describe("escritas da API exigem ADMIN_TOKEN", () => {
-	it.each(
-		writes,
-	)("%s %s sem token → 401, sem tocar no banco", async (method, path, body) => {
-		const res = await fetch(base + path, {
-			method,
-			headers: { "content-type": "application/json" },
-			body: body ? JSON.stringify(body) : undefined,
-		});
-		expect(res.status).toBe(401);
-		expect(query).not.toHaveBeenCalled();
-		expect(postArticleToTelegram).not.toHaveBeenCalled();
-	});
+	it.each(writes)(
+		"%s %s sem token → 401, sem tocar no banco",
+		async (method, path, body) => {
+			const res = await fetch(base + path, {
+				method,
+				headers: { "content-type": "application/json" },
+				body: body ? JSON.stringify(body) : undefined,
+			});
+			expect(res.status).toBe(401);
+			expect(query).not.toHaveBeenCalled();
+			expect(postArticleToTelegram).not.toHaveBeenCalled();
+		},
+	);
 
 	it("com o token a escrita passa", async () => {
 		query.mockResolvedValueOnce({ rows: [], rowCount: 1 });

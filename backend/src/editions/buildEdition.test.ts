@@ -69,37 +69,42 @@ describe("edition coverage beyond the AI budget", () => {
 		[1200, 20],
 		[600, 1],
 		[1200, 100],
-	])("publishes all %i eligible articles from %i sources even when every AI call fails", async (count, sourceCount) => {
-		const rows = articles(count, sourceCount);
-		mocks.collect.mockResolvedValue(rows);
-		mocks.generate.mockResolvedValue(null);
-		const result = await buildEdition(window);
-		expect(result.coverage.selectedForAi).toBe(Math.min(350, sourceCount * 12));
-		expect(result.coverage.publishedArticles).toBe(count);
-		expect(result.coverage.omittedFromEdition).toBe(0);
-		expect(result.draft.secoes[0]?.materias).toHaveLength(count - 1);
-		const html = renderEditionHtml(result);
-		for (const row of rows) {
-			expect(html).toContain(row.title);
-			expect(html).toContain(`href="${row.url}"`);
-		}
-		expect(html).not.toContain("Cobertura parcial:");
-		const restored = hydrateSnapshot(
-			parseSnapshotEnvelope(
-				JSON.parse(JSON.stringify(createEditionSnapshot(result))),
-			),
-		);
-		expect(renderEditionHtml(restored)).toBe(html);
-		const files = buildStaticEditionSite(
-			[createEditionSnapshot(result)],
-			"https://example.com/fast-news",
-		);
-		const pages = [...files].filter(([path]) => path.startsWith("edicoes/"));
-		const published = pages.map(([, content]) => content).join("\n");
-		for (const row of rows) expect(published).toContain(`href="${row.url}"`);
-		for (const [, content] of pages)
-			expect(Buffer.byteLength(content)).toBeLessThanOrEqual(500 * 1024);
-	});
+	])(
+		"publishes all %i eligible articles from %i sources even when every AI call fails",
+		async (count, sourceCount) => {
+			const rows = articles(count, sourceCount);
+			mocks.collect.mockResolvedValue(rows);
+			mocks.generate.mockResolvedValue(null);
+			const result = await buildEdition(window);
+			expect(result.coverage.selectedForAi).toBe(
+				Math.min(350, sourceCount * 12),
+			);
+			expect(result.coverage.publishedArticles).toBe(count);
+			expect(result.coverage.omittedFromEdition).toBe(0);
+			expect(result.draft.secoes[0]?.materias).toHaveLength(count - 1);
+			const html = renderEditionHtml(result);
+			for (const row of rows) {
+				expect(html).toContain(row.title);
+				expect(html).toContain(`href="${row.url}"`);
+			}
+			expect(html).not.toContain("Cobertura parcial:");
+			const restored = hydrateSnapshot(
+				parseSnapshotEnvelope(
+					JSON.parse(JSON.stringify(createEditionSnapshot(result))),
+				),
+			);
+			expect(renderEditionHtml(restored)).toBe(html);
+			const files = buildStaticEditionSite(
+				[createEditionSnapshot(result)],
+				"https://example.com/fast-news",
+			);
+			const pages = [...files].filter(([path]) => path.startsWith("edicoes/"));
+			const published = pages.map(([, content]) => content).join("\n");
+			for (const row of rows) expect(published).toContain(`href="${row.url}"`);
+			for (const [, content] of pages)
+				expect(Buffer.byteLength(content)).toBeLessThanOrEqual(500 * 1024);
+		},
+	);
 
 	it("splits the collector's 5000-article ceiling into bounded Pages artifacts without losing sources", async () => {
 		const rows = articles(5000);

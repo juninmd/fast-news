@@ -9,7 +9,7 @@ sem escrita no backend — só leitura da API.
 | Camada | Tecnologia |
 |---|---|
 | Shell | Tauri 2, Rust 2021 (MSRV 1.85), `src-tauri/` |
-| UI | React 19 + TypeScript 5 + Vite 8 + Tailwind v4, `src/` |
+| UI | React 19 + TypeScript 7 + Vite 8 + Tailwind v4, `src/` |
 | Pacote | **bun** (`bun.lock`); não use npm/yarn/pnpm aqui |
 | Testes de UI | `bun test` (lógica pura, sem DOM) |
 | Testes de Rust | `cargo test` (unidade) e `cargo test -- --ignored` (rede) |

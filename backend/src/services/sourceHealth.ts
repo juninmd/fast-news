@@ -7,11 +7,7 @@ const BASE_BACKOFF_MS = 30 * 60 * 1_000;
 const MAX_BACKOFF_MS = 24 * 60 * 60 * 1_000;
 
 export type SourceStatus =
-	| "healthy"
-	| "degraded"
-	| "quarantined"
-	| "disabled"
-	| "unknown";
+	"healthy" | "degraded" | "quarantined" | "disabled" | "unknown";
 
 /** 0 until the threshold, then 30min, 1h, 2h... capped at 24h. */
 export function quarantineMs(consecutiveFailures: number): number {

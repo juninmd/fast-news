@@ -37,7 +37,7 @@ export async function getFastModel(): Promise<LanguageModel> {
 	return litellm.chat(config.ai.fastModel || config.ollama.model);
 }
 
-export async function getEmbeddingModel(): Promise<EmbeddingModel<string>> {
+export async function getEmbeddingModel(): Promise<EmbeddingModel> {
 	return litellmEmbeddings.embedding(
 		config.ai.embeddingModel || config.ollama.embeddingModel,
 	);

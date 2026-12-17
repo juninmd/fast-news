@@ -240,8 +240,8 @@ export async function searchVectors(
 				});
 			}
 
-			const searchResult = await client.search(COLLECTION_NAME, {
-				vector: embedding,
+			const { points: searchResult } = await client.query(COLLECTION_NAME, {
+				query: embedding,
 				limit: limit,
 				with_payload: true,
 				filter: filter.must.length > 0 ? filter : undefined,
@@ -495,8 +495,8 @@ export async function getStorySimilarities(
 	if (provider === "qdrant") {
 		try {
 			const client = getQdrantClient();
-			const response = await client.search(COLLECTION_NAME, {
-				vector: embedding,
+			const { points: response } = await client.query(COLLECTION_NAME, {
+				query: embedding,
 				filter: {
 					must: [{ has_id: articleIds }],
 				},
@@ -621,12 +621,15 @@ export async function searchInsights(
 	if (provider === "qdrant") {
 		try {
 			const client = getQdrantClient();
-			const searchResult = await client.search(INSIGHTS_COLLECTION_NAME, {
-				vector: embedding,
-				limit: limit,
-				with_payload: true,
-				score_threshold: minSimilarity,
-			});
+			const { points: searchResult } = await client.query(
+				INSIGHTS_COLLECTION_NAME,
+				{
+					query: embedding,
+					limit: limit,
+					with_payload: true,
+					score_threshold: minSimilarity,
+				},
+			);
 
 			return searchResult.map((hit) => ({
 				id: hit.id as string,
