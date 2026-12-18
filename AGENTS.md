@@ -41,7 +41,7 @@ pnpm test:e2e                             # Playwright
 - Never commit `.env`, tokens, or keys. Docs may name env vars, never values.
 - Do not edit lockfiles by hand. Do not use `npm`; CI uses pnpm.
 - Do not edit `site/edicoes/*`. Published articles are immutable and committed by the backend.
-- Packages come from GitHub Packages (`@juninmd/*`), so CI writes an `_authToken` into `~/.npmrc` before installing.
+- Packages come from npm (`@juninmd/*`); root and `backend/.npmrc` pin the scope to `registry.npmjs.org`, so CI and Docker need no registry token.
 
 <!-- base-actions-main-policy -->
 ## GitHub Actions — padrão obrigatório (@main)

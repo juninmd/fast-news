@@ -26,24 +26,40 @@ export interface TrendReport {
 	themes: TrendTheme[];
 }
 
-export function useTrends(hours: number) {
+const inflight = new Map<string, Promise<TrendReport | null>>();
+
+/** Shared in-flight request: panels on the same screen ask for the same window once. */
+function fetchTrendReport(url: string): Promise<TrendReport | null> {
+	const pending = inflight.get(url);
+	if (pending) return pending;
+	const run = fetch(url)
+		.then(
+			(r): Promise<TrendReport | null> =>
+				r.ok ? r.json() : Promise.resolve(null),
+		)
+		.catch(() => null)
+		.finally(() => inflight.delete(url));
+	inflight.set(url, run);
+	return run;
+}
+
+export function useTrends(hours: number, enabled = true) {
 	const [report, setReport] = useState<TrendReport | null>(null);
-	const [loading, setLoading] = useState(true);
+	const [loading, setLoading] = useState(enabled);
 
 	useEffect(() => {
-		const ac = new AbortController();
+		if (!enabled) return;
+		let active = true;
 		setLoading(true);
-		fetch(`/api/news/trends?hours=${hours}`, { signal: ac.signal })
-			.then((r) => (r.ok ? r.json() : null))
-			.then((d: TrendReport | null) => setReport(d))
-			.catch(() => {
-				// trends are optional; keep the previous report on failure
-			})
-			.finally(() => {
-				if (!ac.signal.aborted) setLoading(false);
-			});
-		return () => ac.abort();
-	}, [hours]);
+		fetchTrendReport(`/api/news/trends?hours=${hours}`).then((d) => {
+			if (!active) return;
+			if (d) setReport(d);
+			setLoading(false);
+		});
+		return () => {
+			active = false;
+		};
+	}, [hours, enabled]);
 
 	return { report, loading };
 }

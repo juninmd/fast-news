@@ -103,18 +103,27 @@ self.addEventListener("push", (event) => {
 
 async function showPush(payload) {
 	let data = {};
-	try {
-		data = payload ? payload.json() : {};
-	} catch {
-		// text() is async: store the resolved string, not a Promise.
-		data = { body: payload ? await payload.text() : "" };
+	if (payload) {
+		try {
+			data = await payload.json();
+		} catch {
+			try {
+				data = { body: await payload.text() };
+			} catch {
+				data = {};
+			}
+		}
 	}
-	return self.registration.showNotification(data.title || "Fast News", {
-		body: data.body || "",
-		icon: "/icons/icon-192.png",
-		badge: "/icons/icon-192.png",
-		data: { url: data.url || "/" },
-	});
+	if (!data || typeof data !== "object") data = {};
+	return self.registration.showNotification(
+		typeof data.title === "string" && data.title ? data.title : "Fast News",
+		{
+			body: typeof data.body === "string" ? data.body : "",
+			icon: "/icons/icon-192.png",
+			badge: "/icons/icon-192.png",
+			data: { url: typeof data.url === "string" && data.url ? data.url : "/" },
+		},
+	);
 }
 
 self.addEventListener("notificationclick", (event) => {

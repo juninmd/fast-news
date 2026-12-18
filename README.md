@@ -33,8 +33,8 @@
 
 ## 📋 Requisitos
 
-- Node.js 22 (versão usada no CI e no `Dockerfile`; `.nvmrc` fixa 20 e `engines` exige >= 18)
-- pnpm 10 (o CI usa `pnpm@10.33.2` via corepack)
+- Node.js 22+ (`.nvmrc` fixa v22, CI usa Node 22 e `engines` exige >= 22; o `Dockerfile` raiz usa `node:26`, o `backend/Dockerfile` usa `node:22`)
+- pnpm 10.34.5 (fixado em `packageManager`; o CI ainda usa `pnpm@10.33.2` via corepack)
 - Backend: PostgreSQL com pgvector e Redis (`docker compose up postgres redis` sobe os dois)
 - Opcional: Ollama (IA/embeddings locais), Qdrant (`VECTOR_STORE`), JDK 21 + `ANDROID_HOME` (APK), Xcode (iOS)
 
@@ -49,14 +49,14 @@ pnpm --dir backend install --ignore-workspace   # backend tem lockfile próprio 
 
 ## ⚙️ Configuração
 
-Copie `.env.example` (raiz) e `backend/.env.example` para `.env` e preencha. Nunca versione `.env`; o workflow `Validate` falha se houver arquivo de segredo rastreado. Variáveis principais (o catálogo completo está em `backend/src/config/env.ts`):
+Copie `.env.example` para `.env` (raiz, usado pelo build do front — `VITE_API_URL` — e como referência) e `backend/.env.example` para `backend/.env` (lido pelo backend/runners/agente). Nunca versione `.env`; o workflow `Validate` falha se houver arquivo de segredo rastreado. Os pacotes `@juninmd/*` vêm do npm público (`@juninmd:registry=https://registry.npmjs.org/` em `.npmrc` e `backend/.npmrc`), sem token de registry. Variáveis principais (o catálogo completo está em `backend/src/config/env.ts`):
 
 | Grupo | Variáveis |
 |---|---|
 | Servidor | `PORT` (padrão 3001), `PUBLIC_URL`, `ADMIN_TOKEN` |
 | MCP | `MCP_ALLOWED_GITHUB_LOGINS` liga o `/mcp` (somente leitura) para o megabrain |
 | Dados | `DATABASE_URL`, `REDIS_URL`, `VECTOR_STORE`, `QDRANT_URL`, `QDRANT_API_KEY` |
-| IA (LiteLLM) | `OLLAMA_BASE_URL` (URL do LiteLLM), `OLLAMA_API_KEY`, `OLLAMA_MODEL`, `FAST_MODEL`, `ANALYSIS_MODEL`, `OLLAMA_EMBEDDING_MODEL` |
+| IA (LiteLLM) | `LITELLM_BASE_URL` (ou o alias legado `OLLAMA_BASE_URL`), `OLLAMA_API_KEY`, `OLLAMA_MODEL`, `FAST_MODEL`, `ANALYSIS_MODEL`, `OLLAMA_EMBEDDING_MODEL`, `OLLAMA_EMBEDDING_BASE_URL` |
 | Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_IDS`, `TELEGRAM_ENABLED`, `TELEGRAM_BOT_MODE` |
 | Web Push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_MIN_RELEVANCE` (9), `PUSH_MAX_PER_RUN` (3) |
 | Alerta de fonte | `SOURCE_ALERT_AFTER_FAILURES` (5; 0 desliga), enviado ao Telegram |
@@ -103,9 +103,12 @@ Mais capturas em `docs/evidence/` (`mobile/`, `news-grouping/`, `o-fio-pages-pre
 
 | Workflow | Quando | O que checa |
 |---|---|---|
-| `validate.yml` (Validate) | PR e push em `main`/`master` | Bloqueia arquivos de segredo rastreados; `biome check .`; `vitest run` (raiz, inclui testes do backend); `tsc --noEmit` no backend |
+| `validate.yml` (Validate) | PR e push em `main`/`master` | Check: bloqueia segredos rastreados, `biome check .`, `vitest run --coverage` com piso de cobertura, `tsc --noEmit` no backend. Jobs `e2e` (Playwright + axe, API mockada) e `lighthouse` (budgets em `lighthouserc.json`) |
+| `central-validate.yml` (Central Validate PR) | PR | Reusable `juninmd/base-actions` executando `test:ci` (instala o backend e roda o Vitest) |
+| `docker-build.yml` (Docker Build (PR)) | PR | Build da imagem sem push |
+| `deploy.yml` (Deploy) | push em `main`/`master` | Build e push da imagem no GHCR |
 | `security.yml` (Security Scan) | push em `main`/`master` e manual | Gitleaks via `juninmd/base-actions` |
-| `deploy.yml` (Deploy) | PR e push em `main`/`master` | Build da imagem Docker; só publica no GHCR fora de PR |
+| `sast.yml` (SAST) | push em `main`/`master` e manual | Semgrep via `juninmd/base-actions` (`fail-semgrep: false`) |
 | `mobile.yml` (Mobile) | push em `main` (src, android, ios, capacitor, package.json) e manual | Gera APK debug como artefato; valida build iOS no simulador |
 | `pages.yml` (Pages) | push em `main` (site, package.json, lockfile) e manual | Compila o VitePress e publica na branch `gh-pages` |
 | `release-drafter.yml` | push e PR | Rascunho de release |

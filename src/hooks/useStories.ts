@@ -56,14 +56,14 @@ export interface GlobalGraph {
 	stories: StoryNode[];
 }
 
-export function useStories(category?: string) {
+export function useStories(category?: string, enabled = true) {
 	const [stories, setStories] = useState<StoryNode[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<Error | null>(null);
 	// Switching categories fast must not let a slower, older response win.
 	const latest = useRef(0);
 
-	const fetch = useCallback(async () => {
+	const fetchStories = useCallback(async () => {
 		const request = ++latest.current;
 		try {
 			setLoading(true);
@@ -80,10 +80,14 @@ export function useStories(category?: string) {
 	}, [category]);
 
 	useEffect(() => {
-		fetch();
-	}, [fetch]);
+		if (!enabled) return;
+		fetchStories();
+		return () => {
+			latest.current++;
+		};
+	}, [fetchStories, enabled]);
 
-	return { stories, loading, error, refetch: fetch };
+	return { stories, loading, error, refetch: fetchStories };
 }
 
 export function useStoryDetail(storyId: string | null) {
@@ -91,7 +95,11 @@ export function useStoryDetail(storyId: string | null) {
 	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
-		if (!storyId) return;
+		if (!storyId) {
+			setDetail(null);
+			setLoading(false);
+			return;
+		}
 		let active = true;
 		setLoading(true);
 		window
@@ -112,11 +120,12 @@ export function useStoryDetail(storyId: string | null) {
 	return { detail, loading };
 }
 
-export function useGlobalGraph(category?: string) {
+export function useGlobalGraph(category?: string, enabled = true) {
 	const [graph, setGraph] = useState<GlobalGraph | null>(null);
 	const [loading, setLoading] = useState(true);
 
 	useEffect(() => {
+		if (!enabled) return;
 		const params = new URLSearchParams();
 		if (category && category !== "Todas") params.set("category", category);
 		let active = true;
@@ -133,7 +142,7 @@ export function useGlobalGraph(category?: string) {
 		return () => {
 			active = false;
 		};
-	}, [category]);
+	}, [category, enabled]);
 
 	return { graph, loading };
 }

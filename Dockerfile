@@ -1,8 +1,8 @@
 # ─── Stage 1: Build Frontend ──────────────────────────────────────────────────
 FROM node:26-alpine AS frontend-builder
-RUN npm install -g pnpm@10
+RUN npm install -g pnpm@10.34.5
 WORKDIR /app
-COPY pnpm-lock.yaml package.json ./
+COPY pnpm-lock.yaml package.json .npmrc ./
 RUN pnpm install --frozen-lockfile --ignore-scripts && pnpm rebuild esbuild
 COPY . .
 RUN pnpm run build
@@ -10,11 +10,10 @@ RUN pnpm run build
 # ─── Stage 2: Build Backend ───────────────────────────────────────────────────
 FROM node:26-alpine AS backend-builder
 RUN apk add --no-cache python3 make g++
-RUN npm install -g pnpm@10
+RUN npm install -g pnpm@10.34.5
 WORKDIR /app
 COPY backend/pnpm-lock.yaml backend/package.json backend/.npmrc ./
-# GitHub Packages token for @juninmd/*: a BuildKit secret, never a layer.
-RUN --mount=type=secret,id=npmrc,target=/root/.npmrc pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile
 COPY backend/ ./
 RUN pnpm run build
 
