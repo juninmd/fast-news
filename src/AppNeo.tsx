@@ -147,15 +147,23 @@ function App() {
 	const [recentSearches, setRecentSearches] = useState<string[]>([]);
 	const [cursor, setCursor] = useState(-1);
 
-	const { stories, loading: storiesLoading } = useStories(activeCategory);
+	const storiesEnabled =
+		activeView === "stories" || activeView === "intelligence";
+	const { stories, loading: storiesLoading } = useStories(
+		activeCategory,
+		storiesEnabled,
+	);
 	const { detail: storyDetail, loading: detailLoading } =
 		useStoryDetail(selectedStoryId);
-	const { graph, loading: graphLoading } = useGlobalGraph(activeCategory);
+	const { graph, loading: graphLoading } = useGlobalGraph(
+		activeCategory,
+		activeView === "graph",
+	);
 	const { theme, toggleTheme } = useTheme();
 	const { markRead, history: readHistory } = useReadingHistory();
 	const { bookmarks, isBookmarked } = useBookmarks();
 	const { controls } = useReaderControls();
-	const { report: trends } = useTrends(24);
+	const { report: trends } = useTrends(24, paletteOpen);
 	const pushToast = useSonidoToast();
 
 	const {

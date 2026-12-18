@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	decodeFeedBytes,
 	FeedFormatError,
@@ -6,6 +6,7 @@ import {
 	parseFeed,
 	sanitizeFeedXml,
 } from "./feedParser.js";
+import { setResolverForTests } from "./safeFetch.js";
 
 const bytes = (b: Buffer) =>
 	b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
@@ -85,7 +86,11 @@ describe("parseFeed", () => {
 });
 
 describe("fetchFeedXml (conditional GET)", () => {
-	afterEach(() => vi.unstubAllGlobals());
+	beforeEach(() => setResolverForTests(async () => ["93.184.216.34"]));
+	afterEach(() => {
+		setResolverForTests(null);
+		vi.unstubAllGlobals();
+	});
 
 	const reply = (status: number, headers: Record<string, string>, body = "") =>
 		vi.fn().mockResolvedValue({
@@ -137,5 +142,20 @@ describe("fetchFeedXml (conditional GET)", () => {
 			string
 		>;
 		expect(headers["If-None-Match"]).toBeUndefined();
+	});
+
+	it("refuses a feed redirect to an internal address", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response(null, {
+					status: 302,
+					headers: { location: "http://169.254.169.254/latest/meta-data/" },
+				}),
+			),
+		);
+		await expect(fetchFeedXml("https://x.test/feed", 1000)).rejects.toThrow(
+			/blocked/,
+		);
 	});
 });

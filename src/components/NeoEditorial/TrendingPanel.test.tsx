@@ -58,10 +58,7 @@ describe("TrendingPanel", () => {
 
 		await userEvent.click(screen.getByRole("button", { name: "6h" }));
 		await waitFor(() =>
-			expect(fetchMock).toHaveBeenLastCalledWith(
-				"/api/news/trends?hours=6",
-				expect.anything(),
-			),
+			expect(fetchMock).toHaveBeenLastCalledWith("/api/news/trends?hours=6"),
 		);
 	});
 

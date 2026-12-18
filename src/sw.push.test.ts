@@ -63,4 +63,28 @@ describe("sw push handler", () => {
 		const options = showNotification.mock.calls[0][1] as { body: string };
 		expect(options.body).toBe("texto puro");
 	});
+
+	it("payload cujo json() rejeita em vez de lançar ainda usa text()", async () => {
+		const { push, showNotification } = loadPushHandler();
+		await push({
+			json: () => Promise.reject(new SyntaxError("not json")),
+			text: async () => "texto puro",
+		});
+		expect(showNotification).toHaveBeenCalledWith(
+			"Fast News",
+			expect.objectContaining({ body: "texto puro" }),
+		);
+	});
+
+	it("ignora campos que não são strings no payload JSON", async () => {
+		const { push, showNotification } = loadPushHandler();
+		await push({
+			json: async () => ({ title: 42, body: null, url: ["/x"] }),
+			text: async () => "",
+		});
+		expect(showNotification).toHaveBeenCalledWith(
+			"Fast News",
+			expect.objectContaining({ body: "", data: { url: "/" } }),
+		);
+	});
 });

@@ -70,4 +70,34 @@ describe("story hooks ignore responses for a selection the user already left", (
 
 		expect(result.current.graph?.stories.map((s) => s.id)).toEqual(["eco"]);
 	});
+
+	it("useStories waits for enabled before fetching", async () => {
+		const fetchMock = vi.fn().mockResolvedValue({
+			ok: true,
+			json: async () => ({ data: [] }),
+		});
+		vi.stubGlobal("fetch", fetchMock);
+		const { result, rerender } = renderHook(
+			({ enabled }) => useStories(undefined, enabled),
+			{ initialProps: { enabled: false } },
+		);
+		expect(fetchMock).not.toHaveBeenCalled();
+
+		rerender({ enabled: true });
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it("useStoryDetail clears the detail when the story is closed", async () => {
+		const { respond } = deferredFetch();
+		const { result, rerender } = renderHook(({ id }) => useStoryDetail(id), {
+			initialProps: { id: "s1" as string | null },
+		});
+		await respond("/s1", { story: { id: "s1" } });
+		await waitFor(() => expect(result.current.detail?.story.id).toBe("s1"));
+
+		rerender({ id: null });
+
+		await waitFor(() => expect(result.current.detail).toBeNull());
+	});
 });

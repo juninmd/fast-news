@@ -1,4 +1,5 @@
 import Parser from "rss-parser";
+import { safeFetch } from "./safeFetch.js";
 
 /** The body is not a parseable RSS/Atom document (HTML block page, wrong URL...). */
 export class FeedFormatError extends Error {}
@@ -113,7 +114,7 @@ export async function fetchFeedXml(
 	timeoutMs: number,
 	previous: FeedValidators = {},
 ): Promise<FetchedFeed> {
-	const resp = await fetch(url, {
+	const resp = await safeFetch(url, {
 		signal: AbortSignal.timeout(timeoutMs),
 		headers: {
 			"User-Agent": "FastNews/1.0",
