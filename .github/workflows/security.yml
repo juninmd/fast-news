@@ -3,10 +3,19 @@ name: Security Scan
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main]
+    paths-ignore:
+      - "site/**"
+      - "docs/**"
+      - "**.md"
+      - "LICENSE"
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   gitleaks:

@@ -1,16 +1,15 @@
 name: Mobile
 
+# Heavy platform packaging (macOS 10x / Android): version tags or manual only.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "android/**"
-      - "ios/**"
-      - "capacitor.config.json"
-      - "package.json"
-      - ".github/workflows/mobile.yml"
   workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   android:
@@ -39,7 +38,7 @@ jobs:
   ios:
     name: iOS (simulator build)
     runs-on: macos-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

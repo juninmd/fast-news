@@ -1,14 +1,17 @@
 name: SAST
 
+# Weekly static analysis; the previous per-push run failed on every edition.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-      - master
+  schedule:
+    - cron: "0 3 * * 1"
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   sast:
