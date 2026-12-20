@@ -1,13 +1,19 @@
 name: Deploy
 
+# Only rebuild/publish the image when application or build inputs change.
 on:
   push:
     branches:
       - main
-      - master
+    paths-ignore:
+      - "site/**"
+      - "docs/**"
+      - "e2e/**"
+      - "**.md"
+      - "LICENSE"
 
 concurrency:
-  group: deploy-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

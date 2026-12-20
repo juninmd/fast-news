@@ -3,9 +3,15 @@ name: Docker Build (PR)
 # Valida o Dockerfile em PR sem publicar imagem; o deploy publica em push.
 on:
   pull_request:
+    paths-ignore:
+      - "site/**"
+      - "docs/**"
+      - "e2e/**"
+      - "**.md"
+      - "LICENSE"
 
 concurrency:
-  group: docker-build-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
