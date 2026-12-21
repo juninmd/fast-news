@@ -103,15 +103,18 @@ Mais capturas em `docs/evidence/` (`mobile/`, `news-grouping/`, `o-fio-pages-pre
 
 | Workflow | Quando | O que checa |
 |---|---|---|
-| `validate.yml` (Validate) | PR e push em `main`/`master` | Check: bloqueia segredos rastreados, `biome check .`, `vitest run --coverage` com piso de cobertura, `tsc --noEmit` no backend. Jobs `e2e` (Playwright + axe, API mockada) e `lighthouse` (budgets em `lighthouserc.json`) |
-| `central-validate.yml` (Central Validate PR) | PR | Reusable `juninmd/base-actions` executando `test:ci` (instala o backend e roda o Vitest) |
-| `docker-build.yml` (Docker Build (PR)) | PR | Build da imagem sem push |
-| `deploy.yml` (Deploy) | push em `main`/`master` | Build e push da imagem no GHCR |
-| `security.yml` (Security Scan) | push em `main`/`master` e manual | Gitleaks via `juninmd/base-actions` |
-| `sast.yml` (SAST) | push em `main`/`master` e manual | Semgrep via `juninmd/base-actions` (`fail-semgrep: false`) |
-| `mobile.yml` (Mobile) | push em `main` (src, android, ios, capacitor, package.json) e manual | Gera APK debug como artefato; valida build iOS no simulador |
-| `pages.yml` (Pages) | push em `main` (site, package.json, lockfile) e manual | Compila o VitePress e publica na branch `gh-pages` |
-| `release-drafter.yml` | push e PR | Rascunho de release |
+| `validate.yml` (Validate) | PR e push em `main` (ignora `site/`, `docs/`, `**.md`) | Reusable `juninmd/base-actions/.github/workflows/reusable-validate.yml@main` (`test:ci`) + check local: segredos rastreados, `biome check .`, `vitest run --coverage` com piso de cobertura, `tsc --noEmit` no backend. Job `e2e` (Playwright + axe, API mockada) |
+| `docker-build.yml` (Docker Build (PR)) | PR (ignora `site/`, `docs/`, `e2e/`, `**.md`) | Build da imagem sem push |
+| `deploy.yml` (Deploy) | push em `main` (ignora `site/`, `docs/`, `e2e/`, `**.md`) | Build e push da imagem no GHCR |
+| `security.yml` (Security Scan) | push em `main` e manual | Reusable `reusable-security-scan.yml@main` (Gitleaks + TruffleHog no histórico) |
+| `sast.yml` (SAST) | PR, push em `main` e manual | Reusable `reusable-sast.yml@main` (TruffleHog, Trivy, Semgrep, zizmor; `fail-semgrep: false`) |
+| `comments-scan.yml` (Comments Scan) | issues, comentários, reviews e manual | Reusable `reusable-comments-scan.yml@main` (segredos em issues/PRs/comentários) |
+| `mobile.yml` (Mobile) | tags `v*` e manual | Gera APK debug como artefato; valida build iOS no simulador |
+| `lighthouse.yml` (Lighthouse) | tags `v*` e manual | Build + Lighthouse CI com budgets em `lighthouserc.json` |
+| `pages.yml` (Pages) | push em `main` (`site/`, `package.json`, lockfile) e manual | Compila o VitePress e publica na branch `gh-pages` |
+| `release-drafter.yml` (Release Drafter) | push em `main` e manual | Atualiza o rascunho de release |
+
+As actions de terceiros ficam fixadas por SHA de commit; os workflows internos usam `juninmd/base-actions/...@main`. Evidência da auditoria de guardrails: [`docs/evidence/base-actions-guardrails.png`](docs/evidence/base-actions-guardrails.png).
 
 ## 🧩 Recursos de agregação (inspirados em awesome-ai-news)
 

@@ -1,10 +1,16 @@
 name: SAST
 
-# Weekly static analysis; the previous per-push run failed on every edition.
+# Filesystem SAST; site/docs-only pushes are ignored to keep runner cost low.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 3 * * 1"
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "site/**"
+      - "docs/**"
+      - "**.md"
+      - "LICENSE"
 
 permissions:
   contents: read
