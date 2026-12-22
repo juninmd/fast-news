@@ -79,10 +79,9 @@ import "./styles/pulso.css";
 import "./styles/aurora.css";
 
 // Heavy, view-specific code stays out of the entry chunk.
+const loadArticleModal = () => import("./components/NeoEditorial/ArticleModal");
 const ArticleModal = lazy(() =>
-	import("./components/NeoEditorial/ArticleModal").then((m) => ({
-		default: m.ArticleModal,
-	})),
+	loadArticleModal().then((m) => ({ default: m.ArticleModal })),
 );
 const CorrelationGraph = lazy(() =>
 	import("./components/StoryIntelligence/CorrelationGraph").then((m) => ({
@@ -149,16 +148,21 @@ function App() {
 
 	const storiesEnabled =
 		activeView === "stories" || activeView === "intelligence";
-	const { stories, loading: storiesLoading } = useStories(
-		activeCategory,
-		storiesEnabled,
-	);
-	const { detail: storyDetail, loading: detailLoading } =
-		useStoryDetail(selectedStoryId);
-	const { graph, loading: graphLoading } = useGlobalGraph(
-		activeCategory,
-		activeView === "graph",
-	);
+	const {
+		stories,
+		loading: storiesLoading,
+		error: storiesError,
+	} = useStories(activeCategory, storiesEnabled);
+	const {
+		detail: storyDetail,
+		loading: detailLoading,
+		error: detailError,
+	} = useStoryDetail(selectedStoryId);
+	const {
+		graph,
+		loading: graphLoading,
+		error: graphError,
+	} = useGlobalGraph(activeCategory, activeView === "graph");
 	const { theme, toggleTheme } = useTheme();
 	const { markRead, history: readHistory } = useReadingHistory();
 	const { bookmarks, isBookmarked } = useBookmarks();
@@ -342,6 +346,25 @@ function App() {
 		() => notify("Abrindo a reportagem original"),
 		[notify],
 	);
+
+	useEffect(() => {
+		if (!detailError) return;
+		notify("Não foi possível abrir esta história. Tente de novo.");
+		setSelectedStoryId(null);
+	}, [detailError, notify]);
+
+	// Warm the reader chunk while online, so the service worker has it offline.
+	useEffect(() => {
+		const t = setTimeout(() => {
+			loadArticleModal().catch(() => undefined);
+		}, 2000);
+		return () => clearTimeout(t);
+	}, []);
+
+	const closeArticle = useCallback(() => {
+		setSelectedArticleId(null);
+		window.history.replaceState({}, "", window.location.pathname);
+	}, []);
 
 	// Global shortcuts: ⌘K / "/" palette, J/K move, O open, S save, F filters.
 	useEffect(() => {
@@ -848,8 +871,16 @@ function App() {
 								{!storiesLoading && stories.length === 0 && (
 									<EmptyState
 										icon={<Activity />}
-										title="Nenhuma história detectada ainda"
-										text="Aguarde a próxima ingestão."
+										title={
+											storiesError
+												? "As histórias não carregaram"
+												: "Nenhuma história detectada ainda"
+										}
+										text={
+											storiesError
+												? "Verifique a conexão e tente de novo."
+												: "Aguarde a próxima ingestão."
+										}
 									/>
 								)}
 							</>
@@ -884,6 +915,13 @@ function App() {
 											</Suspense>
 										</div>
 									)
+								)}
+								{graphError && !graphLoading && (
+									<EmptyState
+										icon={<Activity />}
+										title="O grafo não carregou"
+										text="Verifique a conexão e tente de novo."
+									/>
 								)}
 								<p className="text-center text-xs text-text-secondary">
 									Cada ponto é um artigo. Linhas = correlação semântica. Clique
@@ -958,15 +996,21 @@ function App() {
 			/>
 
 			{selectedArticleId && (
-				<Suspense fallback={null}>
-					<ArticleModal
-						articleId={selectedArticleId}
-						onClose={() => {
-							setSelectedArticleId(null);
-							window.history.replaceState({}, "", window.location.pathname);
-						}}
-					/>
-				</Suspense>
+				// The reader is a lazy chunk: a failed download must not take the app down.
+				<ErrorBoundary
+					fallback={() => null}
+					onError={() => {
+						notify("O leitor não abriu. Verifique a conexão e recarregue.");
+						closeArticle();
+					}}
+				>
+					<Suspense fallback={null}>
+						<ArticleModal
+							articleId={selectedArticleId}
+							onClose={closeArticle}
+						/>
+					</Suspense>
+				</ErrorBoundary>
 			)}
 
 			{storyDetail && !detailLoading && (

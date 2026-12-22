@@ -56,6 +56,13 @@ export interface GlobalGraph {
 	stories: StoryNode[];
 }
 
+/** An error body parses as JSON too: without the status check it would be rendered as data. */
+async function getJson(path: string) {
+	const res = await window.fetch(`${API_BASE}${path}`);
+	if (!res.ok) throw new Error(`HTTP ${res.status}`);
+	return res.json();
+}
+
 export function useStories(category?: string, enabled = true) {
 	const [stories, setStories] = useState<StoryNode[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -67,10 +74,10 @@ export function useStories(category?: string, enabled = true) {
 		const request = ++latest.current;
 		try {
 			setLoading(true);
+			setError(null);
 			const params = new URLSearchParams({ limit: "30" });
 			if (category && category !== "Todas") params.set("category", category);
-			const res = await window.fetch(`${API_BASE}/api/stories?${params}`);
-			const data = await res.json();
+			const data = await getJson(`/api/stories?${params}`);
 			if (request === latest.current) setStories(data.data ?? []);
 		} catch (e) {
 			if (request === latest.current) setError(e as Error);
@@ -93,22 +100,27 @@ export function useStories(category?: string, enabled = true) {
 export function useStoryDetail(storyId: string | null) {
 	const [detail, setDetail] = useState<StoryDetail | null>(null);
 	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState<Error | null>(null);
 
 	useEffect(() => {
 		if (!storyId) {
 			setDetail(null);
 			setLoading(false);
+			setError(null);
 			return;
 		}
 		let active = true;
 		setLoading(true);
-		window
-			.fetch(`${API_BASE}/api/stories/${storyId}`)
-			.then((r) => r.json())
+		setError(null);
+		getJson(`/api/stories/${storyId}`)
 			.then((d) => {
 				if (active) setDetail(d);
 			})
-			.catch(console.error)
+			.catch((e) => {
+				if (!active) return;
+				setDetail(null);
+				setError(e as Error);
+			})
 			.finally(() => {
 				if (active) setLoading(false);
 			});
@@ -117,25 +129,29 @@ export function useStoryDetail(storyId: string | null) {
 		};
 	}, [storyId]);
 
-	return { detail, loading };
+	return { detail, loading, error };
 }
 
 export function useGlobalGraph(category?: string, enabled = true) {
 	const [graph, setGraph] = useState<GlobalGraph | null>(null);
 	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<Error | null>(null);
 
 	useEffect(() => {
 		if (!enabled) return;
+		setError(null);
 		const params = new URLSearchParams();
 		if (category && category !== "Todas") params.set("category", category);
 		let active = true;
-		window
-			.fetch(`${API_BASE}/api/stories/graph?${params}`)
-			.then((r) => r.json())
+		getJson(`/api/stories/graph?${params}`)
 			.then((g) => {
 				if (active) setGraph(g);
 			})
-			.catch(console.error)
+			.catch((e) => {
+				if (!active) return;
+				setGraph(null);
+				setError(e as Error);
+			})
 			.finally(() => {
 				if (active) setLoading(false);
 			});
@@ -144,5 +160,5 @@ export function useGlobalGraph(category?: string, enabled = true) {
 		};
 	}, [category, enabled]);
 
-	return { graph, loading };
+	return { graph, loading, error };
 }
