@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-interface NewsArticle {
+export interface NewsArticle {
 	id: string;
 	title: string;
 	excerpt?: string;
@@ -172,7 +172,7 @@ export function useNews(options: UseNewsOptions = {}): UseNewsReturn {
 	return { articles, loading, error, refetch, loadMore, hasMore };
 }
 
-function toNewsArticle(article: ApiArticle): NewsArticle {
+export function toNewsArticle(article: ApiArticle): NewsArticle {
 	return {
 		id: article.id,
 		title: article.title,

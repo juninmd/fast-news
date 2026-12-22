@@ -27,6 +27,7 @@ import {
 	useState,
 } from "react";
 import {
+	ArticleShelf,
 	CategoryTabs,
 	EmptyState,
 	NewsCard,
@@ -165,7 +166,7 @@ function App() {
 	} = useGlobalGraph(activeCategory, activeView === "graph");
 	const { theme, toggleTheme } = useTheme();
 	const { markRead, history: readHistory } = useReadingHistory();
-	const { bookmarks, isBookmarked } = useBookmarks();
+	const { bookmarks } = useBookmarks();
 	const { controls } = useReaderControls();
 	const { report: trends } = useTrends(24, paletteOpen);
 	const pushToast = useSonidoToast();
@@ -767,17 +768,11 @@ function App() {
 									text="Toque no marcador de um card, ou aperte S no feed."
 								/>
 							) : (
-								<div className="pulso-bento">
-									{translated
-										.filter((a) => isBookmarked(a.id))
-										.map((article) => (
-											<NewsCard
-												key={article.id}
-												{...article}
-												onSummarize={summarizeCard}
-											/>
-										))}
-								</div>
+								<ArticleShelf
+									ids={bookmarks}
+									loaded={translated}
+									onSummarize={handleSummarize}
+								/>
 							))}
 
 						{activeView === "readlater" &&
@@ -788,17 +783,11 @@ function App() {
 									text="Toque no relógio de um card para guardar a matéria."
 								/>
 							) : (
-								<div className="pulso-bento">
-									{translated
-										.filter((a) => controls.readLater.includes(a.id))
-										.map((article) => (
-											<NewsCard
-												key={article.id}
-												{...article}
-												onSummarize={summarizeCard}
-											/>
-										))}
-								</div>
+								<ArticleShelf
+									ids={controls.readLater}
+									loaded={translated}
+									onSummarize={handleSummarize}
+								/>
 							))}
 
 						{activeView === "history" &&
