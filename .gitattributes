@@ -1,0 +1,4 @@
+# Fora do pacote baixado de quem instala este repositório como agent plugin (plugin.json):
+# as imagens das edições e da documentação passam de 100 MB. Não afeta clone nem checkout.
+/site export-ignore
+/docs export-ignore

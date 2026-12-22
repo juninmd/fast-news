@@ -1,0 +1,15 @@
+{
+	"$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+	"mcpServers": {
+		"fast-news": {
+			"type": "streamable-http",
+			"url": "https://fast-news.antonio-code.duckdns.org/mcp",
+			"extensions": {
+				"io.github.juninmd.brain": {
+					"clusterUrl": "http://fast-news.fast-news.svc.cluster.local:3001/mcp",
+					"auth": "github_identity"
+				}
+			}
+		}
+	}
+}
