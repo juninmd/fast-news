@@ -56,6 +56,11 @@ describe("timeAgoShort", () => {
 		);
 	});
 
+	it("shows nothing for an undated article instead of 1969", () => {
+		expect(timeAgoShort(null)).toBe("");
+		expect(timeAgoShort("not a date")).toBe("");
+	});
+
 	it("switches units at the hour, day and week boundaries", () => {
 		expect(timeAgoShort(ago(59 * MIN))).toBe("59min");
 		expect(timeAgoShort(ago(HOUR))).toBe("1h");

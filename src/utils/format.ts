@@ -38,8 +38,11 @@ export function formatDateRelative(date: Date | string): {
 }
 
 /** Compact age for dense lists: 5min, 3h, 2d, then the date. */
-export function timeAgoShort(date: Date | string): string {
+export function timeAgoShort(date: Date | string | null | undefined): string {
+	// new Date(null) is the epoch: an undated article would read "31/12/1969".
+	if (!date) return "";
 	const d = new Date(date);
+	if (Number.isNaN(d.getTime())) return "";
 	const diff = Date.now() - d.getTime();
 	if (diff < 0) return d.toLocaleDateString("pt-BR");
 	const hours = Math.floor(diff / 3_600_000);

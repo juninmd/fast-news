@@ -1,4 +1,5 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ArticleModal } from "./ArticleModal";
 
@@ -40,6 +41,50 @@ describe("ArticleModal", () => {
 			"aria-pressed",
 			"false",
 		);
+	});
+
+	it("keeps keyboard focus inside and never invents a date", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (url: string) => ({
+				ok: true,
+				json: async () =>
+					url.endsWith("/related")
+						? { data: [] }
+						: { ...article("a", "Sem data"), published_at: null },
+			})),
+		);
+		render(
+			<>
+				<button type="button">Fora</button>
+				<ArticleModal articleId="a" onClose={noop} />
+			</>,
+		);
+		const dialog = await screen.findByRole("dialog", { name: "Sem data" });
+		for (let i = 0; i < 8; i++) {
+			await userEvent.tab();
+			expect(dialog).toContainElement(document.activeElement as HTMLElement);
+		}
+		await userEvent.tab({ shift: true });
+		expect(dialog).toContainElement(document.activeElement as HTMLElement);
+		expect(dialog).not.toHaveTextContent(/19(69|70)/);
+	});
+
+	it.each([
+		[
+			"offline",
+			() => Promise.reject(new TypeError("Failed to fetch")),
+			/Verifique a conexão/,
+		],
+		[
+			"404",
+			async () => new Response("{}", { status: 404 }),
+			/Artigo não encontrado/,
+		],
+	])("tells a %s failure for what it is", async (_name, answer, message) => {
+		vi.stubGlobal("fetch", vi.fn(answer));
+		render(<ArticleModal articleId="a" onClose={noop} />);
+		expect(await screen.findByText(message)).toBeInTheDocument();
 	});
 
 	it("aborts the previous article's requests when the reader switches", async () => {

@@ -9,6 +9,7 @@ import {
 	X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { useReadingHistory } from "../../hooks/useReadingHistory";
 import { ArticleVideo } from "./ArticleVideo";
 import { type GalleryImage, ImageGallery } from "./ImageGallery";
@@ -22,7 +23,7 @@ interface Article {
 	source: string;
 	category: string;
 	company: string | null;
-	published_at: string;
+	published_at: string | null;
 	image_url: string | null;
 	video_url?: string | null;
 	author?: string | null;
@@ -70,11 +71,12 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 	const [article, setArticle] = useState<Article | null>(null);
 	const [related, setRelated] = useState<RelatedArticle[]>([]);
 	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState(false);
+	const [error, setError] = useState<"missing" | "failed" | null>(null);
 	const [progress, setProgress] = useState(0);
 	const [focusMode, setFocusMode] = useState(false);
 	const scrollRef = useRef<HTMLDivElement>(null);
 	const dialogRef = useRef<HTMLDivElement>(null);
+	const trapFocus = useFocusTrap(dialogRef);
 	const { markRead } = useReadingHistory();
 
 	useEffect(() => {
@@ -85,7 +87,7 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 			return;
 		}
 		setLoading(true);
-		setError(false);
+		setError(null);
 		setArticle(null);
 		setRelated([]);
 		setProgress(0);
@@ -97,7 +99,11 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 
 		fetch(`/api/news/${articleId}`, { signal })
 			.then((r) => {
-				if (!r.ok) throw new Error();
+				if (r.status === 404) {
+					setError("missing");
+					return null;
+				}
+				if (!r.ok) throw new Error(`HTTP ${r.status}`);
 				return r.json();
 			})
 			.then((d) => {
@@ -106,7 +112,7 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 			})
 			.catch(() => {
 				if (signal.aborted) return;
-				setError(true);
+				setError("failed");
 				setLoading(false);
 			});
 
@@ -161,6 +167,7 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 
 			<div
 				ref={dialogRef}
+				onKeyDown={trapFocus}
 				role="dialog"
 				aria-modal="true"
 				aria-label={article?.title ?? "Artigo"}
@@ -191,6 +198,7 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 					</div>
 					<div className="flex items-center gap-1">
 						<button
+							type="button"
 							onClick={() => setFocusMode((f) => !f)}
 							aria-pressed={focusMode}
 							aria-label="Modo foco"
@@ -200,6 +208,7 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 							<Focus className="w-4 h-4" />
 						</button>
 						<button
+							type="button"
 							onClick={onClose}
 							aria-label="Fechar"
 							className="p-1.5 rounded-lg hover:bg-bg-tertiary text-text-secondary transition-colors"
@@ -228,7 +237,11 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 					{error && (
 						<div className="p-12 text-center text-text-secondary">
 							<AlertTriangle className="w-8 h-8 mx-auto mb-2 opacity-50" />
-							<p>Artigo não encontrado.</p>
+							<p>
+								{error === "missing"
+									? "Artigo não encontrado."
+									: "Não foi possível carregar o artigo. Verifique a conexão."}
+							</p>
 						</div>
 					)}
 
@@ -282,10 +295,12 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 											{article.author}
 										</span>
 									)}
-									<span className="flex items-center gap-1">
-										<Clock className="w-3 h-3" />
-										{formatDate(article.published_at)}
-									</span>
+									{article.published_at && (
+										<span className="flex items-center gap-1">
+											<Clock className="w-3 h-3" />
+											{formatDate(article.published_at)}
+										</span>
+									)}
 									<span className="flex items-center gap-1 text-text-secondary">
 										<BookOpen className="w-3 h-3" />~
 										{Math.max(
