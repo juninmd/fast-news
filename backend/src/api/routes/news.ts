@@ -19,6 +19,7 @@ import { getTrends } from "../../services/trendsStore.js";
 import { fetchLiveTwitterTrends } from "../../services/twitterTrends.js";
 import { requireAdmin } from "../adminAuth.js";
 import { afterCursorSql, decodeCursor, encodeCursor } from "../cursor.js";
+import { isUuid } from "../ids.js";
 
 export const newsRouter: Router = Router();
 
@@ -82,8 +83,6 @@ function positiveInt(raw: unknown, fallback: number, max: number): number {
 function queryString(raw: unknown): string | undefined {
 	return typeof raw === "string" ? raw : undefined;
 }
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 newsRouter.get("/", async (req: Request, res: Response) => {
 	const page = positiveInt(req.query["page"], 1, 1000);
@@ -448,8 +447,7 @@ newsRouter.get("/:id", async (req: Request, res: Response) => {
 			credibility_flags: [],
 		});
 	}
-	if (!id || typeof id !== "string" || !UUID.test(id))
-		return res.status(404).json({ error: "Article not found" });
+	if (!isUuid(id)) return res.status(404).json({ error: "Article not found" });
 
 	const cacheKey = `news:article:${id}`;
 	const cached = await cacheGet(cacheKey);
@@ -504,8 +502,7 @@ newsRouter.get("/:id/related", async (req: Request, res: Response) => {
 	) {
 		return res.json([]);
 	}
-	if (!id || typeof id !== "string" || !UUID.test(id))
-		return res.status(404).json({ error: "Article not found" });
+	if (!isUuid(id)) return res.status(404).json({ error: "Article not found" });
 
 	const cacheKey = `news:related:${id}`;
 	const cached = await cacheGet(cacheKey);
@@ -540,8 +537,7 @@ const credibilityInFlight = new Map<
 
 newsRouter.post("/:id/credibility", async (req: Request, res: Response) => {
 	const { id } = req.params;
-	if (!id || typeof id !== "string" || !UUID.test(id))
-		return res.status(404).json({ error: "Article not found" });
+	if (!isUuid(id)) return res.status(404).json({ error: "Article not found" });
 
 	const article = await query<{
 		title: string;

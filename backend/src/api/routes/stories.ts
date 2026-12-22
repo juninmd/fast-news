@@ -5,6 +5,7 @@ import {
 	getStoryTimeline,
 	listActiveStories,
 } from "../../services/correlation.js";
+import { isUuid } from "../ids.js";
 
 export const storiesRouter: Router = Router();
 
@@ -45,7 +46,8 @@ storiesRouter.get("/graph", async (req: Request, res: Response) => {
 
 // GET /api/stories/:id — story detail with graph and timeline
 storiesRouter.get("/:id", async (req: Request, res: Response) => {
-	const id = req.params["id"] as string;
+	const id = req.params["id"];
+	if (!isUuid(id)) return res.status(404).json({ error: "Story not found" });
 	try {
 		const graph = await getStoryGraph(id);
 		if (!graph) return res.status(404).json({ error: "Story not found" });
@@ -58,7 +60,8 @@ storiesRouter.get("/:id", async (req: Request, res: Response) => {
 
 // GET /api/stories/:id/timeline
 storiesRouter.get("/:id/timeline", async (req: Request, res: Response) => {
-	const id = req.params["id"] as string;
+	const id = req.params["id"];
+	if (!isUuid(id)) return res.status(404).json({ error: "Story not found" });
 	try {
 		const timeline = await getStoryTimeline(id);
 		return res.json({ data: timeline });
