@@ -135,10 +135,7 @@ function App() {
 		nodes: ArticleNode[];
 		edges: GraphEdge[];
 	} | null>(null);
-	const [sidebarFilters, setSidebarFilters] = useState<{
-		company?: string;
-		category?: string;
-	}>({});
+	const [company, setCompany] = useState<string | undefined>();
 	const [filters, setFilters] = useState<FeedFilters>(DEFAULT_FILTERS);
 	const [drawerOpen, setDrawerOpen] = useState(false);
 	const [paletteOpen, setPaletteOpen] = useState(false);
@@ -179,6 +176,7 @@ function App() {
 		hasMore,
 	} = useNews({
 		category: activeCategory,
+		company,
 		scope: filters.scope,
 		minCredibility:
 			filters.minCredibility > 0 ? filters.minCredibility : undefined,
@@ -186,7 +184,6 @@ function App() {
 			filters.politicalBias !== "all" ? filters.politicalBias : undefined,
 		excludeMilitant: filters.excludeMilitant ? true : undefined,
 		group: filters.groupSources,
-		...sidebarFilters,
 	});
 	const translated = useTranslatedTitles(originalArticles, filters.lang);
 	// Muted sources, words and themes leave the feed; saved and read-later lists
@@ -210,6 +207,12 @@ function App() {
 			// remembering the view is a convenience only
 		}
 		window.scrollTo({ top: 0 });
+	}, []);
+
+	const clearFilters = useCallback(() => {
+		setFilters(DEFAULT_FILTERS);
+		setCompany(undefined);
+		setActiveCategory("Todas");
 	}, []);
 
 	const notify = useCallback(
@@ -446,10 +449,7 @@ function App() {
 			{
 				id: "reset",
 				label: "Limpar filtros",
-				run: () => {
-					setFilters(DEFAULT_FILTERS);
-					setActiveCategory("Todas");
-				},
+				run: clearFilters,
 			},
 			...EXPORTS.map(([label, href]) => ({
 				id: `export-${label}`,
@@ -463,13 +463,12 @@ function App() {
 					window.open("https://juninmd.github.io/fast-news/", "_blank"),
 			},
 		],
-		[go, theme, toggleTheme, filters.scope],
+		[go, theme, toggleTheme, filters.scope, clearFilters],
 	);
 
 	const filterCount = activeFilterCount(
 		filters,
-		Object.values(sidebarFilters).filter(Boolean).length +
-			activeControlCount(controls),
+		(company ? 1 : 0) + activeControlCount(controls),
 	);
 
 	return (
@@ -706,10 +705,7 @@ function App() {
 											<button
 												type="button"
 												className="pulso-chip mt-4"
-												onClick={() => {
-													setFilters(DEFAULT_FILTERS);
-													setActiveCategory("Todas");
-												}}
+												onClick={clearFilters}
 											>
 												Limpar filtros
 											</button>
@@ -952,7 +948,16 @@ function App() {
 				filters={filters}
 				onChange={setFilters}
 				onClose={() => setDrawerOpen(false)}
-				onSidebarFilters={setSidebarFilters}
+				// One category for the tabs and the drawer, so neither overrides the other.
+				sidebarFilters={{
+					company,
+					category: activeCategory === "Todas" ? undefined : activeCategory,
+				}}
+				onSidebarFilters={(f) => {
+					setCompany(f.company);
+					setActiveCategory(f.category ?? "Todas");
+				}}
+				onTopic={handleSearch}
 			/>
 
 			<CommandPalette

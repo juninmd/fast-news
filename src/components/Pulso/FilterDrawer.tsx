@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { TranslateLang } from "../../hooks/useTranslatedTitles";
-import { Sidebar } from "../NeoEditorial/Sidebar";
+import { Sidebar, type SidebarFilters } from "../NeoEditorial/Sidebar";
 import { PushToggle } from "./PushToggle";
 import { ReaderControlsSection } from "./ReaderControlsSection";
 import { Segmented } from "./Segmented";
@@ -68,7 +68,10 @@ interface FilterDrawerProps {
 	filters: FeedFilters;
 	onChange: (next: FeedFilters) => void;
 	onClose: () => void;
-	onSidebarFilters: (f: { company?: string; category?: string }) => void;
+	sidebarFilters: SidebarFilters;
+	onSidebarFilters: (f: SidebarFilters) => void;
+	/** Searches a monitored topic. */
+	onTopic: (name: string) => void;
 }
 
 /** Every feed filter in one place: right drawer on desktop, bottom sheet on phones. */
@@ -77,7 +80,9 @@ export function FilterDrawer({
 	filters,
 	onChange,
 	onClose,
+	sidebarFilters,
 	onSidebarFilters,
+	onTopic,
 }: FilterDrawerProps) {
 	const closeRef = useRef<HTMLButtonElement>(null);
 	const set = <K extends keyof FeedFilters>(k: K, v: FeedFilters[K]) =>
@@ -178,14 +183,24 @@ export function FilterDrawer({
 				<ReaderControlsSection />
 
 				<div className="border-t border-border-subtle pt-4 [&_aside]:w-full">
-					<Sidebar onFilterChange={onSidebarFilters} />
+					<Sidebar
+						filters={sidebarFilters}
+						onFilterChange={onSidebarFilters}
+						onTopic={(name) => {
+							onClose();
+							onTopic(name);
+						}}
+					/>
 				</div>
 
 				<div className="sticky bottom-0 mt-auto flex gap-2 bg-bg-secondary pt-2">
 					<button
 						type="button"
 						className="pulso-chip"
-						onClick={() => onChange(DEFAULT_FILTERS)}
+						onClick={() => {
+							onChange(DEFAULT_FILTERS);
+							onSidebarFilters({});
+						}}
 					>
 						Limpar
 					</button>

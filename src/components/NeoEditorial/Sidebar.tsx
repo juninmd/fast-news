@@ -1,5 +1,4 @@
 import {
-	BarChart3,
 	ChevronDown,
 	ChevronUp,
 	Filter,
@@ -40,19 +39,15 @@ const CATEGORIES = [
 ];
 
 interface SidebarProps {
-	onFilterChange?: (filters: SidebarFilters) => void;
-	sourcesStats?: SourceStats[];
+	/** Owned by the feed, so clearing filters there clears these selects too. */
+	filters: SidebarFilters;
+	onFilterChange: (filters: SidebarFilters) => void;
+	onTopic: (name: string) => void;
 }
 
-interface SidebarFilters {
+export interface SidebarFilters {
 	company?: string;
 	category?: string;
-}
-
-interface SourceStats {
-	name: string;
-	count: number;
-	percentage: number;
 }
 
 function TopStoryWidget() {
@@ -134,13 +129,13 @@ function SidebarSection({
 	);
 }
 
-export function Sidebar({ onFilterChange, sourcesStats = [] }: SidebarProps) {
-	const [filters, setFilters] = useState<SidebarFilters>({});
-	const [topics, setTopics] = useState<{ id: string; name: string }[]>([]);
+export function Sidebar({ filters, onFilterChange, onTopic }: SidebarProps) {
+	const [topics, setTopics] = useState<{ id: string; name: string }[] | null>(
+		null,
+	);
 	const [expandedSections, setExpandedSections] = useState({
 		trending: true,
 		filters: true,
-		stats: false,
 		ai: false,
 	});
 
@@ -148,9 +143,7 @@ export function Sidebar({ onFilterChange, sourcesStats = [] }: SidebarProps) {
 		fetch("/api/topics")
 			.then((r) => r.json())
 			.then((d) => setTopics((d.data ?? d).slice(0, 8)))
-			.catch(() => {
-				// trending topics are optional; ignore fetch failures
-			});
+			.catch(() => setTopics([]));
 	}, []);
 
 	const toggleSection = (section: keyof typeof expandedSections) => {
@@ -158,9 +151,7 @@ export function Sidebar({ onFilterChange, sourcesStats = [] }: SidebarProps) {
 	};
 
 	const handleFilterChange = (key: keyof SidebarFilters, value: string) => {
-		const newFilters = { ...filters, [key]: value || undefined };
-		setFilters(newFilters);
-		onFilterChange?.(newFilters);
+		onFilterChange({ ...filters, [key]: value || undefined });
 	};
 
 	return (
@@ -172,13 +163,20 @@ export function Sidebar({ onFilterChange, sourcesStats = [] }: SidebarProps) {
 				onToggle={() => toggleSection("trending")}
 			>
 				<div className="space-y-1">
-					{topics.length === 0
+					{topics?.length === 0 && (
+						<p className="font-mono text-xs text-text-secondary">
+							Nenhum tópico monitorado.
+						</p>
+					)}
+					{topics === null
 						? Array.from({ length: 5 }).map((_, i) => (
 								<div key={i} className="h-7 animate-pulse bg-bg-tertiary" />
 							))
 						: topics.map((topic) => (
 								<button
 									key={topic.id}
+									type="button"
+									onClick={() => onTopic(topic.name)}
 									className="block w-full px-2 py-1.5 text-left font-mono text-xs text-text-secondary transition-colors hover:text-accent-primary"
 								>
 									#{topic.name}
@@ -195,10 +193,14 @@ export function Sidebar({ onFilterChange, sourcesStats = [] }: SidebarProps) {
 			>
 				<div className="space-y-4">
 					<div>
-						<label className="mb-2 block font-mono text-xs uppercase text-text-secondary">
+						<label
+							htmlFor="pulso-company"
+							className="mb-2 block font-mono text-xs uppercase text-text-secondary"
+						>
 							Empresa
 						</label>
 						<select
+							id="pulso-company"
 							value={filters.company || ""}
 							onChange={(e) => handleFilterChange("company", e.target.value)}
 							className="w-full border border-border-subtle bg-bg-secondary px-3 py-2 text-sm text-text-primary outline-none focus-visible:border-accent-primary"
@@ -212,10 +214,14 @@ export function Sidebar({ onFilterChange, sourcesStats = [] }: SidebarProps) {
 						</select>
 					</div>
 					<div>
-						<label className="mb-2 block font-mono text-xs uppercase text-text-secondary">
+						<label
+							htmlFor="pulso-category"
+							className="mb-2 block font-mono text-xs uppercase text-text-secondary"
+						>
 							Categoria
 						</label>
 						<select
+							id="pulso-category"
 							value={filters.category || ""}
 							onChange={(e) => handleFilterChange("category", e.target.value)}
 							className="w-full border border-border-subtle bg-bg-secondary px-3 py-2 text-sm text-text-primary outline-none focus-visible:border-accent-primary"
@@ -228,38 +234,6 @@ export function Sidebar({ onFilterChange, sourcesStats = [] }: SidebarProps) {
 							))}
 						</select>
 					</div>
-				</div>
-			</SidebarSection>
-
-			<SidebarSection
-				icon={<BarChart3 className="h-3.5 w-3.5 text-tone-danger" />}
-				title="Fontes"
-				expanded={expandedSections.stats}
-				onToggle={() => toggleSection("stats")}
-			>
-				<div className="space-y-3">
-					{sourcesStats.length > 0 ? (
-						sourcesStats.map((source) => (
-							<div key={source.name} className="space-y-1">
-								<div className="flex items-center justify-between text-xs">
-									<span className="text-text-secondary">{source.name}</span>
-									<span className="font-mono text-accent-primary">
-										{source.count}
-									</span>
-								</div>
-								<div className="h-1 bg-bg-tertiary">
-									<div
-										className="h-full bg-accent-primary"
-										style={{ width: `${source.percentage}%` }}
-									/>
-								</div>
-							</div>
-						))
-					) : (
-						<p className="font-mono text-xs text-text-secondary">
-							Carregando estatísticas...
-						</p>
-					)}
 				</div>
 			</SidebarSection>
 

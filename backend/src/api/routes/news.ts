@@ -22,6 +22,17 @@ import { afterCursorSql, decodeCursor, encodeCursor } from "../cursor.js";
 
 export const newsRouter: Router = Router();
 
+/** The filter offers two sides; the credibility pass also stores their extremes. */
+const BIAS_GROUPS: Record<string, string[]> = {
+	left: ["left", "far_left"],
+	right: ["right", "far_right"],
+};
+
+/** Feeds spell some companies in more than one way. */
+const COMPANY_SPELLINGS: Record<string, string[]> = {
+	HuggingFace: ["HuggingFace", "Hugging Face"],
+};
+
 interface FeedMember {
 	id: string;
 	source: string;
@@ -78,6 +89,7 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 	const page = positiveInt(req.query["page"], 1, 1000);
 	const limit = positiveInt(req.query["limit"], 20, 50);
 	const category = queryString(req.query["category"]);
+	const company = queryString(req.query["company"]);
 	const minCredibility = queryString(req.query["minCredibility"]);
 	const politicalBias = queryString(req.query["politicalBias"]);
 	const excludeMilitant = req.query["excludeMilitant"] === "true";
@@ -102,6 +114,7 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 		cursorRaw,
 		limit,
 		category,
+		company,
 		minCredibility,
 		politicalBias,
 		excludeMilitant,
@@ -122,6 +135,10 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 			`(@.category = $${params.length} OR @.theme_category = $${params.length})`,
 		);
 	}
+	if (company) {
+		params.push(COMPANY_SPELLINGS[company] ?? [company]);
+		filters.push(`@.company = ANY($${params.length}::text[])`);
+	}
 	if (minCredibility) {
 		const val = parseInt(minCredibility, 10);
 		if (!isNaN(val)) {
@@ -132,8 +149,8 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 		}
 	}
 	if (politicalBias && politicalBias !== "all") {
-		params.push(politicalBias);
-		filters.push(`@.political_bias = $${params.length}`);
+		params.push(BIAS_GROUPS[politicalBias] ?? [politicalBias]);
+		filters.push(`@.political_bias = ANY($${params.length}::text[])`);
 	}
 	if (excludeMilitant) filters.push(`@.is_militant = false`);
 	if (aiOnly) filters.push(`@.is_ai = TRUE`);
