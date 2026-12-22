@@ -1,3 +1,4 @@
+export { ArticleShelf } from "./ArticleShelf";
 export { CategoryTabs } from "./CategoryTabs";
 export { EmptyState } from "./EmptyState";
 export { NewsCard } from "./NewsCard";

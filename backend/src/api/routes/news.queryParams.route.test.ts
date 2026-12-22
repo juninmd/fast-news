@@ -83,6 +83,27 @@ describe("query strings repetidas (?q=a&q=b) não derrubam a rota", () => {
 	});
 });
 
+describe("filtros do feed chegam ao banco", () => {
+	const paramsOf = async (qs: string) => {
+		await fetch(`${base}/api/news?${qs}`);
+		return query.mock.calls[0] as [string, unknown[]];
+	};
+
+	it("empresa filtra pela coluna company", async () => {
+		const [sql, params] = await paramsOf("company=Google");
+		expect(sql).toContain("na.company = ANY");
+		expect(params).toContainEqual(["Google"]);
+	});
+
+	it.each(["left", "right"])(
+		"viés %s inclui o extremo do mesmo lado",
+		async (side) => {
+			const [, params] = await paramsOf(`politicalBias=${side}`);
+			expect(params).toContainEqual([side, `far_${side}`]);
+		},
+	);
+});
+
 describe("paginação por cursor", () => {
 	it("cursor forjado → 400 sem consultar o banco", async () => {
 		const res = await fetch(`${base}/api/news?cursor=zzz`);

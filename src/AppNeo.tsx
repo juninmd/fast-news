@@ -27,6 +27,7 @@ import {
 	useState,
 } from "react";
 import {
+	ArticleShelf,
 	CategoryTabs,
 	EmptyState,
 	NewsCard,
@@ -73,16 +74,14 @@ import {
 	filterResults,
 	type SearchFilterState,
 } from "./lib/searchFilters";
-import { SW_UPDATE_EVENT } from "./registerSW";
 import "./styles/animations.css";
 import "./styles/pulso.css";
 import "./styles/aurora.css";
 
 // Heavy, view-specific code stays out of the entry chunk.
+const loadArticleModal = () => import("./components/NeoEditorial/ArticleModal");
 const ArticleModal = lazy(() =>
-	import("./components/NeoEditorial/ArticleModal").then((m) => ({
-		default: m.ArticleModal,
-	})),
+	loadArticleModal().then((m) => ({ default: m.ArticleModal })),
 );
 const CorrelationGraph = lazy(() =>
 	import("./components/StoryIntelligence/CorrelationGraph").then((m) => ({
@@ -129,6 +128,11 @@ function App() {
 	);
 	const [searchResults, setSearchResults] = useState<unknown[] | null>(null);
 	const [searchQuery, setSearchQuery] = useState("");
+	const [searchStatus, setSearchStatus] = useState<
+		"done" | "loading" | "error"
+	>("done");
+	// Newest search wins: a slow answer must not replace the one on screen.
+	const searchRequest = useRef(0);
 	const [searchFilters, setSearchFilters] = useState<SearchFilterState>(
 		DEFAULT_SEARCH_FILTERS,
 	);
@@ -136,10 +140,7 @@ function App() {
 		nodes: ArticleNode[];
 		edges: GraphEdge[];
 	} | null>(null);
-	const [sidebarFilters, setSidebarFilters] = useState<{
-		company?: string;
-		category?: string;
-	}>({});
+	const [company, setCompany] = useState<string | undefined>();
 	const [filters, setFilters] = useState<FeedFilters>(DEFAULT_FILTERS);
 	const [drawerOpen, setDrawerOpen] = useState(false);
 	const [paletteOpen, setPaletteOpen] = useState(false);
@@ -149,19 +150,24 @@ function App() {
 
 	const storiesEnabled =
 		activeView === "stories" || activeView === "intelligence";
-	const { stories, loading: storiesLoading } = useStories(
-		activeCategory,
-		storiesEnabled,
-	);
-	const { detail: storyDetail, loading: detailLoading } =
-		useStoryDetail(selectedStoryId);
-	const { graph, loading: graphLoading } = useGlobalGraph(
-		activeCategory,
-		activeView === "graph",
-	);
+	const {
+		stories,
+		loading: storiesLoading,
+		error: storiesError,
+	} = useStories(activeCategory, storiesEnabled);
+	const {
+		detail: storyDetail,
+		loading: detailLoading,
+		error: detailError,
+	} = useStoryDetail(selectedStoryId);
+	const {
+		graph,
+		loading: graphLoading,
+		error: graphError,
+	} = useGlobalGraph(activeCategory, activeView === "graph");
 	const { theme, toggleTheme } = useTheme();
 	const { markRead, history: readHistory } = useReadingHistory();
-	const { bookmarks, isBookmarked } = useBookmarks();
+	const { bookmarks } = useBookmarks();
 	const { controls } = useReaderControls();
 	const { report: trends } = useTrends(24, paletteOpen);
 	const pushToast = useSonidoToast();
@@ -175,6 +181,7 @@ function App() {
 		hasMore,
 	} = useNews({
 		category: activeCategory,
+		company,
 		scope: filters.scope,
 		minCredibility:
 			filters.minCredibility > 0 ? filters.minCredibility : undefined,
@@ -182,7 +189,6 @@ function App() {
 			filters.politicalBias !== "all" ? filters.politicalBias : undefined,
 		excludeMilitant: filters.excludeMilitant ? true : undefined,
 		group: filters.groupSources,
-		...sidebarFilters,
 	});
 	const translated = useTranslatedTitles(originalArticles, filters.lang);
 	// Muted sources, words and themes leave the feed; saved and read-later lists
@@ -208,26 +214,16 @@ function App() {
 		window.scrollTo({ top: 0 });
 	}, []);
 
+	const clearFilters = useCallback(() => {
+		setFilters(DEFAULT_FILTERS);
+		setCompany(undefined);
+		setActiveCategory("Todas");
+	}, []);
+
 	const notify = useCallback(
 		(message: string) => pushToast({ title: message, duration: 2600 }),
 		[pushToast],
 	);
-
-	// New service worker waiting: let the user pick when to reload.
-	useEffect(() => {
-		const onUpdate = (e: Event) => {
-			const { applyUpdate } = (e as CustomEvent<{ applyUpdate: () => void }>)
-				.detail;
-			pushToast({
-				title: "Nova versão disponível",
-				tone: "info",
-				duration: 0,
-				action: { label: "Atualizar", onClick: applyUpdate },
-			});
-		};
-		window.addEventListener(SW_UPDATE_EVENT, onUpdate);
-		return () => window.removeEventListener(SW_UPDATE_EVENT, onUpdate);
-	}, [pushToast]);
 
 	// Open article from Telegram (?id=<uuid>) or Web Push (?article=<uuid>) deep link
 	useEffect(() => {
@@ -248,19 +244,34 @@ function App() {
 		(query: string) => {
 			const q = query.trim();
 			if (!q) return;
+			if (q.length < 2) {
+				notify("Digite pelo menos 2 letras para buscar.");
+				return;
+			}
+			const mine = ++searchRequest.current;
 			setRecentSearches((prev) =>
 				[q, ...prev.filter((s) => s !== q)].slice(0, 5),
 			);
 			setSearchQuery(q);
 			setSearchFilters(DEFAULT_SEARCH_FILTERS);
+			setSearchResults([]);
+			setSearchGraph(null);
+			setSearchStatus("loading");
 			go("feed");
 			fetch(`/api/rag/search?q=${encodeURIComponent(q)}&limit=30`)
-				.then((r) => r.json())
+				.then((r) => {
+					if (!r.ok) throw new Error(`HTTP ${r.status}`);
+					return r.json();
+				})
 				.then((d) => {
+					if (mine !== searchRequest.current) return;
 					setSearchResults((d.results ?? []).map(toCardArticle));
 					setSearchGraph(d.graph ?? null);
+					setSearchStatus("done");
 				})
-				.catch(() => notify("A busca semântica não respondeu. Tente de novo."));
+				.catch(() => {
+					if (mine === searchRequest.current) setSearchStatus("error");
+				});
 		},
 		[go, notify],
 	);
@@ -280,6 +291,8 @@ function App() {
 	}, [handleSearch]);
 
 	const clearSearch = () => {
+		searchRequest.current++;
+		setSearchStatus("done");
 		setSearchResults(null);
 		setSearchGraph(null);
 		setSearchQuery("");
@@ -342,6 +355,25 @@ function App() {
 		() => notify("Abrindo a reportagem original"),
 		[notify],
 	);
+
+	useEffect(() => {
+		if (!detailError) return;
+		notify("Não foi possível abrir esta história. Tente de novo.");
+		setSelectedStoryId(null);
+	}, [detailError, notify]);
+
+	// Warm the reader chunk while online, so the service worker has it offline.
+	useEffect(() => {
+		const t = setTimeout(() => {
+			loadArticleModal().catch(() => undefined);
+		}, 2000);
+		return () => clearTimeout(t);
+	}, []);
+
+	const closeArticle = useCallback(() => {
+		setSelectedArticleId(null);
+		window.history.replaceState({}, "", window.location.pathname);
+	}, []);
 
 	// Global shortcuts: ⌘K / "/" palette, J/K move, O open, S save, F filters.
 	useEffect(() => {
@@ -439,10 +471,7 @@ function App() {
 			{
 				id: "reset",
 				label: "Limpar filtros",
-				run: () => {
-					setFilters(DEFAULT_FILTERS);
-					setActiveCategory("Todas");
-				},
+				run: clearFilters,
 			},
 			...EXPORTS.map(([label, href]) => ({
 				id: `export-${label}`,
@@ -456,13 +485,12 @@ function App() {
 					window.open("https://juninmd.github.io/fast-news/", "_blank"),
 			},
 		],
-		[go, theme, toggleTheme, filters.scope],
+		[go, theme, toggleTheme, filters.scope, clearFilters],
 	);
 
 	const filterCount = activeFilterCount(
 		filters,
-		Object.values(sidebarFilters).filter(Boolean).length +
-			activeControlCount(controls),
+		(company ? 1 : 0) + activeControlCount(controls),
 	);
 
 	return (
@@ -607,10 +635,22 @@ function App() {
 								{searchResults !== null && (
 									<div className="pulso-panel mb-5 p-4">
 										<div className="mb-3 flex flex-wrap items-center gap-2">
-											<p className="text-sm font-semibold">
-												{visibleResults?.length ?? 0} de {searchResults.length}{" "}
-												resultados para “{searchQuery}”
+											<p className="text-sm font-semibold" role="status">
+												{searchStatus === "loading"
+													? `Buscando “${searchQuery}”…`
+													: searchStatus === "error"
+														? `A busca por “${searchQuery}” não respondeu.`
+														: `${visibleResults?.length ?? 0} de ${searchResults.length} resultados para “${searchQuery}”`}
 											</p>
+											{searchStatus === "error" && (
+												<button
+													type="button"
+													className="pulso-chip"
+													onClick={() => handleSearch(searchQuery)}
+												>
+													Tentar de novo
+												</button>
+											)}
 											<button
 												type="button"
 												onClick={clearSearch}
@@ -619,21 +659,26 @@ function App() {
 												Limpar busca
 											</button>
 										</div>
-										<SearchFilters
-											items={
-												searchResults as Array<{
-													source: string;
-													category: string;
-												}>
-											}
-											value={searchFilters}
-											onChange={setSearchFilters}
-										/>
-										{visibleResults?.length === 0 && (
-											<p className="py-3 text-sm text-text-secondary">
-												Nenhum resultado com esses filtros.
-											</p>
+										{searchResults.length > 0 && (
+											<SearchFilters
+												items={
+													searchResults as Array<{
+														source: string;
+														category: string;
+													}>
+												}
+												value={searchFilters}
+												onChange={setSearchFilters}
+											/>
 										)}
+										{searchStatus === "done" &&
+											visibleResults?.length === 0 && (
+												<p className="py-3 text-sm text-text-secondary">
+													{searchResults.length === 0
+														? "Nada encontrado nos últimos 90 dias. Tente outras palavras."
+														: "Nenhum resultado com esses filtros."}
+												</p>
+											)}
 										{searchGraph && searchGraph.nodes.length > 1 && (
 											<Suspense fallback={<div className="pulso-graph-slot" />}>
 												<CorrelationGraph
@@ -665,7 +710,9 @@ function App() {
 								)}
 
 								<div className="pulso-bento">
-									{loading && feedList.length === 0
+									{(searchResults === null
+										? loading
+										: searchStatus === "loading") && feedList.length === 0
 										? Array.from({ length: 6 }).map((_, i) => (
 												<SkeletonCard key={i} />
 											))
@@ -699,10 +746,7 @@ function App() {
 											<button
 												type="button"
 												className="pulso-chip mt-4"
-												onClick={() => {
-													setFilters(DEFAULT_FILTERS);
-													setActiveCategory("Todas");
-												}}
+												onClick={clearFilters}
 											>
 												Limpar filtros
 											</button>
@@ -744,17 +788,11 @@ function App() {
 									text="Toque no marcador de um card, ou aperte S no feed."
 								/>
 							) : (
-								<div className="pulso-bento">
-									{translated
-										.filter((a) => isBookmarked(a.id))
-										.map((article) => (
-											<NewsCard
-												key={article.id}
-												{...article}
-												onSummarize={summarizeCard}
-											/>
-										))}
-								</div>
+								<ArticleShelf
+									ids={bookmarks}
+									loaded={translated}
+									onSummarize={handleSummarize}
+								/>
 							))}
 
 						{activeView === "readlater" &&
@@ -765,17 +803,11 @@ function App() {
 									text="Toque no relógio de um card para guardar a matéria."
 								/>
 							) : (
-								<div className="pulso-bento">
-									{translated
-										.filter((a) => controls.readLater.includes(a.id))
-										.map((article) => (
-											<NewsCard
-												key={article.id}
-												{...article}
-												onSummarize={summarizeCard}
-											/>
-										))}
-								</div>
+								<ArticleShelf
+									ids={controls.readLater}
+									loaded={translated}
+									onSummarize={handleSummarize}
+								/>
 							))}
 
 						{activeView === "history" &&
@@ -848,8 +880,16 @@ function App() {
 								{!storiesLoading && stories.length === 0 && (
 									<EmptyState
 										icon={<Activity />}
-										title="Nenhuma história detectada ainda"
-										text="Aguarde a próxima ingestão."
+										title={
+											storiesError
+												? "As histórias não carregaram"
+												: "Nenhuma história detectada ainda"
+										}
+										text={
+											storiesError
+												? "Verifique a conexão e tente de novo."
+												: "Aguarde a próxima ingestão."
+										}
 									/>
 								)}
 							</>
@@ -884,6 +924,13 @@ function App() {
 											</Suspense>
 										</div>
 									)
+								)}
+								{graphError && !graphLoading && (
+									<EmptyState
+										icon={<Activity />}
+										title="O grafo não carregou"
+										text="Verifique a conexão e tente de novo."
+									/>
 								)}
 								<p className="text-center text-xs text-text-secondary">
 									Cada ponto é um artigo. Linhas = correlação semântica. Clique
@@ -942,7 +989,16 @@ function App() {
 				filters={filters}
 				onChange={setFilters}
 				onClose={() => setDrawerOpen(false)}
-				onSidebarFilters={setSidebarFilters}
+				// One category for the tabs and the drawer, so neither overrides the other.
+				sidebarFilters={{
+					company,
+					category: activeCategory === "Todas" ? undefined : activeCategory,
+				}}
+				onSidebarFilters={(f) => {
+					setCompany(f.company);
+					setActiveCategory(f.category ?? "Todas");
+				}}
+				onTopic={handleSearch}
 			/>
 
 			<CommandPalette
@@ -958,15 +1014,21 @@ function App() {
 			/>
 
 			{selectedArticleId && (
-				<Suspense fallback={null}>
-					<ArticleModal
-						articleId={selectedArticleId}
-						onClose={() => {
-							setSelectedArticleId(null);
-							window.history.replaceState({}, "", window.location.pathname);
-						}}
-					/>
-				</Suspense>
+				// The reader is a lazy chunk: a failed download must not take the app down.
+				<ErrorBoundary
+					fallback={() => null}
+					onError={() => {
+						notify("O leitor não abriu. Verifique a conexão e recarregue.");
+						closeArticle();
+					}}
+				>
+					<Suspense fallback={null}>
+						<ArticleModal
+							articleId={selectedArticleId}
+							onClose={closeArticle}
+						/>
+					</Suspense>
+				</ErrorBoundary>
 			)}
 
 			{storyDetail && !detailLoading && (

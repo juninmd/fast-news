@@ -19,8 +19,8 @@ ragRouter.get("/search", async (req: Request, res: Response) => {
 	const q = typeof rawQ === "string" ? rawQ.trim() : "";
 	const limit = boundedLimit(req.query["limit"], 10, 50);
 
-	if (!q || q.length < 3)
-		return res.status(400).json({ error: "Query muito curta (min 3 chars)" });
+	if (!q || q.length < 2)
+		return res.status(400).json({ error: "Query muito curta (min 2 chars)" });
 
 	try {
 		// Semantic when the embedding model answers, keyword when it is in cooldown;

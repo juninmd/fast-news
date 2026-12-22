@@ -31,6 +31,21 @@ describe("computeTrends", () => {
 		expect(report.totalArticles).toBe(6);
 	});
 
+	it("never trends connectives or a bare year", () => {
+		const articles = [
+			art("What happens when Nvidia ships in 2026", "Wired", 1),
+			art("When will Nvidia deliver? What we know for 2026", "Verge", 2),
+			art("Nvidia: quando chega e o que muda em 2026", "G1", 3),
+			art("What 2026 holds when chips run out", "BBC", 4),
+		];
+		const terms = computeTrends(articles, { now: NOW }).terms.map(
+			(t) => t.term,
+		);
+		expect(terms).toContain("nvidia");
+		for (const noise of ["what", "when", "quando", "2026"])
+			expect(terms).not.toContain(noise);
+	});
+
 	it("requires more than one outlet", () => {
 		const articles = [
 			art("Promoção relâmpago de notebook", "Loja", 1),

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTrends } from "../hooks/useTrends";
 import { SearchIcon } from "./Icons";
 import { RowSkeleton, StoryRow } from "./StoryRow";
@@ -31,11 +31,16 @@ export function SearchScreen({
 	const [loading, setLoading] = useState(false);
 	const [failed, setFailed] = useState(false);
 	const [recent, setRecent] = useState<string[]>(loadRecent);
+	const [tooShort, setTooShort] = useState(false);
+	// Newest search wins: a slow answer must not replace the one on screen.
+	const request = useRef(0);
 	const { report } = useTrends(24);
 
 	const run = useCallback((raw: string) => {
 		const q = raw.trim();
-		if (q.length < 3) return;
+		setTooShort(q.length === 1);
+		if (q.length < 2) return;
+		const mine = ++request.current;
 		setInput(q);
 		setQuery(q);
 		setLoading(true);
@@ -54,12 +59,17 @@ export function SearchScreen({
 				if (!r.ok) throw new Error(`HTTP ${r.status}`);
 				return r.json();
 			})
-			.then((d) => setResults((d.data ?? []).map(fromApi)))
+			.then((d) => {
+				if (mine === request.current) setResults((d.data ?? []).map(fromApi));
+			})
 			.catch(() => {
+				if (mine !== request.current) return;
 				setResults([]);
 				setFailed(true);
 			})
-			.finally(() => setLoading(false));
+			.finally(() => {
+				if (mine === request.current) setLoading(false);
+			});
 	}, []);
 
 	useEffect(() => {
@@ -90,7 +100,10 @@ export function SearchScreen({
 						value={input}
 						onChange={(e) => {
 							setInput(e.target.value);
+							setTooShort(false);
 							if (!e.target.value) {
+								request.current++;
+								setLoading(false);
 								setResults(null);
 								setQuery("");
 							}
@@ -100,6 +113,11 @@ export function SearchScreen({
 						className="min-w-0 flex-1 bg-transparent text-base text-text-primary outline-none placeholder:text-text-secondary"
 					/>
 				</label>
+				{tooShort && (
+					<p role="status" className="mt-2 px-3.5 text-sm text-text-secondary">
+						Digite pelo menos 2 letras para buscar.
+					</p>
+				)}
 			</form>
 
 			<div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-4">

@@ -19,8 +19,20 @@ import { getTrends } from "../../services/trendsStore.js";
 import { fetchLiveTwitterTrends } from "../../services/twitterTrends.js";
 import { requireAdmin } from "../adminAuth.js";
 import { afterCursorSql, decodeCursor, encodeCursor } from "../cursor.js";
+import { isUuid } from "../ids.js";
 
 export const newsRouter: Router = Router();
+
+/** The filter offers two sides; the credibility pass also stores their extremes. */
+const BIAS_GROUPS: Record<string, string[]> = {
+	left: ["left", "far_left"],
+	right: ["right", "far_right"],
+};
+
+/** Feeds spell some companies in more than one way. */
+const COMPANY_SPELLINGS: Record<string, string[]> = {
+	HuggingFace: ["HuggingFace", "Hugging Face"],
+};
 
 interface FeedMember {
 	id: string;
@@ -72,12 +84,11 @@ function queryString(raw: unknown): string | undefined {
 	return typeof raw === "string" ? raw : undefined;
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 newsRouter.get("/", async (req: Request, res: Response) => {
 	const page = positiveInt(req.query["page"], 1, 1000);
 	const limit = positiveInt(req.query["limit"], 20, 50);
 	const category = queryString(req.query["category"]);
+	const company = queryString(req.query["company"]);
 	const minCredibility = queryString(req.query["minCredibility"]);
 	const politicalBias = queryString(req.query["politicalBias"]);
 	const excludeMilitant = req.query["excludeMilitant"] === "true";
@@ -102,6 +113,7 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 		cursorRaw,
 		limit,
 		category,
+		company,
 		minCredibility,
 		politicalBias,
 		excludeMilitant,
@@ -122,6 +134,10 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 			`(@.category = $${params.length} OR @.theme_category = $${params.length})`,
 		);
 	}
+	if (company) {
+		params.push(COMPANY_SPELLINGS[company] ?? [company]);
+		filters.push(`@.company = ANY($${params.length}::text[])`);
+	}
 	if (minCredibility) {
 		const val = parseInt(minCredibility, 10);
 		if (!isNaN(val)) {
@@ -132,8 +148,8 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 		}
 	}
 	if (politicalBias && politicalBias !== "all") {
-		params.push(politicalBias);
-		filters.push(`@.political_bias = $${params.length}`);
+		params.push(BIAS_GROUPS[politicalBias] ?? [politicalBias]);
+		filters.push(`@.political_bias = ANY($${params.length}::text[])`);
 	}
 	if (excludeMilitant) filters.push(`@.is_militant = false`);
 	if (aiOnly) filters.push(`@.is_ai = TRUE`);
@@ -258,7 +274,7 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 
 newsRouter.get("/search", async (req: Request, res: Response) => {
 	const q = queryString(req.query["q"]);
-	if (!q || q.trim().length < 3)
+	if (!q || q.trim().length < 2)
 		return res.status(400).json({ error: "Query too short" });
 
 	const cacheKey = hashKey("news:search", q.toLowerCase().trim());
@@ -431,8 +447,7 @@ newsRouter.get("/:id", async (req: Request, res: Response) => {
 			credibility_flags: [],
 		});
 	}
-	if (!id || typeof id !== "string" || !UUID.test(id))
-		return res.status(404).json({ error: "Article not found" });
+	if (!isUuid(id)) return res.status(404).json({ error: "Article not found" });
 
 	const cacheKey = `news:article:${id}`;
 	const cached = await cacheGet(cacheKey);
@@ -487,8 +502,7 @@ newsRouter.get("/:id/related", async (req: Request, res: Response) => {
 	) {
 		return res.json([]);
 	}
-	if (!id || typeof id !== "string" || !UUID.test(id))
-		return res.status(404).json({ error: "Article not found" });
+	if (!isUuid(id)) return res.status(404).json({ error: "Article not found" });
 
 	const cacheKey = `news:related:${id}`;
 	const cached = await cacheGet(cacheKey);
@@ -523,8 +537,7 @@ const credibilityInFlight = new Map<
 
 newsRouter.post("/:id/credibility", async (req: Request, res: Response) => {
 	const { id } = req.params;
-	if (!id || typeof id !== "string" || !UUID.test(id))
-		return res.status(404).json({ error: "Article not found" });
+	if (!isUuid(id)) return res.status(404).json({ error: "Article not found" });
 
 	const article = await query<{
 		title: string;

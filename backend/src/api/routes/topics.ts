@@ -7,6 +7,7 @@ import {
 } from "../../services/analysis.js";
 import { cacheGet, cacheSet } from "../../services/cache.js";
 import { requireAdmin } from "../adminAuth.js";
+import { isUuid } from "../ids.js";
 
 export const topicsRouter: Router = Router();
 
@@ -41,7 +42,8 @@ topicsRouter.post("/", requireAdmin, async (req: Request, res: Response) => {
 });
 
 topicsRouter.get("/:id", async (req: Request, res: Response) => {
-	const id = req.params.id as string;
+	const id = req.params.id;
+	if (!isUuid(id)) return res.status(404).json({ error: "Topic not found" });
 	const result = await query("SELECT * FROM tracked_topics WHERE id = $1", [
 		id,
 	]);
@@ -71,11 +73,10 @@ topicsRouter.get("/:id/analysis", async (req: Request, res: Response) => {
 });
 
 topicsRouter.get("/:id/history", async (req: Request, res: Response) => {
-	const id = req.params.id as string;
-	const limit = Math.min(
-		parseInt((req.query["limit"] as string) ?? "10", 10),
-		30,
-	);
+	const id = req.params.id;
+	if (!isUuid(id)) return res.status(404).json({ error: "Topic not found" });
+	const asked = Number.parseInt(String(req.query["limit"] ?? ""), 10);
+	const limit = asked >= 1 ? Math.min(asked, 30) : 10;
 
 	const result = await query(
 		`SELECT id, analysis_type, content, created_at
@@ -92,8 +93,10 @@ topicsRouter.delete(
 	"/:id",
 	requireAdmin,
 	async (req: Request, res: Response) => {
+		if (!isUuid(req.params.id))
+			return res.status(404).json({ error: "Topic not found" });
 		await query("UPDATE tracked_topics SET is_active = FALSE WHERE id = $1", [
-			req.params.id as string,
+			req.params.id,
 		]);
 		return res.json({ success: true });
 	},

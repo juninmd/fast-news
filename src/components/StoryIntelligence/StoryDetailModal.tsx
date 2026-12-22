@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { ArticleNode, StoryDetail } from "../../hooks/useStories";
 import { StoryTimeline } from "./StoryTimeline";
 
@@ -23,14 +24,35 @@ interface Props {
 export function StoryDetailModal({ detail, onClose, onArticleClick }: Props) {
 	const { story, articles, timeline } = detail;
 	const signal = story.financialSignal ?? "neutral";
+	const dialogRef = useRef<HTMLDivElement>(null);
+	const closeRef = useRef(onClose);
+	closeRef.current = onClose;
+
+	useEffect(() => {
+		const opener = document.activeElement as HTMLElement | null;
+		dialogRef.current?.focus();
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === "Escape") closeRef.current();
+		};
+		window.addEventListener("keydown", onKey);
+		return () => {
+			window.removeEventListener("keydown", onKey);
+			opener?.focus?.();
+		};
+	}, []);
 
 	return (
 		<div
-			className="fixed inset-0 z-50 flex items-center justify-center bg-strong/60 p-4"
+			className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
 			onClick={onClose}
 		>
 			<div
-				className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-border-subtle bg-bg-primary"
+				ref={dialogRef}
+				role="dialog"
+				aria-modal="true"
+				aria-label={story.title}
+				tabIndex={-1}
+				className="relative outline-none max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-border-subtle bg-bg-primary"
 				onClick={(e) => e.stopPropagation()}
 			>
 				<div className="sticky top-0 flex items-start gap-3 border-b border-border-subtle bg-bg-primary p-4">
@@ -66,6 +88,8 @@ export function StoryDetailModal({ detail, onClose, onArticleClick }: Props) {
 						)}
 					</div>
 					<button
+						type="button"
+						aria-label="Fechar"
 						onClick={onClose}
 						className="border border-border-subtle px-2 py-1 text-lg leading-none text-text-secondary transition-colors hover:text-text-primary"
 					>
