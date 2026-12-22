@@ -74,7 +74,6 @@ import {
 	filterResults,
 	type SearchFilterState,
 } from "./lib/searchFilters";
-import { SW_UPDATE_EVENT } from "./registerSW";
 import "./styles/animations.css";
 import "./styles/pulso.css";
 import "./styles/aurora.css";
@@ -217,22 +216,6 @@ function App() {
 		(message: string) => pushToast({ title: message, duration: 2600 }),
 		[pushToast],
 	);
-
-	// New service worker waiting: let the user pick when to reload.
-	useEffect(() => {
-		const onUpdate = (e: Event) => {
-			const { applyUpdate } = (e as CustomEvent<{ applyUpdate: () => void }>)
-				.detail;
-			pushToast({
-				title: "Nova versão disponível",
-				tone: "info",
-				duration: 0,
-				action: { label: "Atualizar", onClick: applyUpdate },
-			});
-		};
-		window.addEventListener(SW_UPDATE_EVENT, onUpdate);
-		return () => window.removeEventListener(SW_UPDATE_EVENT, onUpdate);
-	}, [pushToast]);
 
 	// Open article from Telegram (?id=<uuid>) or Web Push (?article=<uuid>) deep link
 	useEffect(() => {

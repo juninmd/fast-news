@@ -84,12 +84,16 @@ export function ReaderScreen({
 			const max = el.scrollHeight - el.clientHeight;
 			const pct = max > 0 ? Math.min(100, (el.scrollTop / max) * 100) : 100;
 			setProgress(pct);
-			if (pct >= 80) markRead(seed.id, full?.title ?? seed.title);
+			const read = full?.title ?? seed.title;
+			if (pct >= 80 && read) markRead(seed.id, read);
 		},
 		[markRead, seed.id, seed.title, full?.title],
 	);
 
-	const title = full?.title ?? seed.title;
+	// Opened from a link, only the id is known until the article loads.
+	const title =
+		(full?.title ?? seed.title) ||
+		(failed ? "Matéria indisponível" : "Carregando matéria…");
 	const source = full?.source || seed.source;
 	const category = full?.category || seed.category;
 	const url = full?.url || seed.url;
@@ -158,7 +162,9 @@ export function ReaderScreen({
 				className="flex-1 overflow-y-auto overscroll-contain px-5 pb-6"
 			>
 				<p className="font-mono text-xs text-text-secondary">
-					{[category, source, timeAgoShort(when)].filter(Boolean).join(" · ")}
+					{[category, source, when && timeAgoShort(when)]
+						.filter(Boolean)
+						.join(" · ")}
 				</p>
 				<h1 className="mt-2 font-display text-[27px] font-semibold leading-[1.22]">
 					{title}
