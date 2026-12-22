@@ -54,7 +54,7 @@ Copie `.env.example` para `.env` (raiz, usado pelo build do front — `VITE_API_
 | Grupo | Variáveis |
 |---|---|
 | Servidor | `PORT` (padrão 3001), `PUBLIC_URL`, `ADMIN_TOKEN` |
-| MCP | `MCP_ALLOWED_GITHUB_LOGINS` liga o `/mcp` (somente leitura) para o megabrain |
+| MCP | `MCP_ALLOWED_GITHUB_LOGINS` liga o `/mcp` ([agent plugin](#-agent-plugin-mcp), somente leitura) |
 | Dados | `DATABASE_URL`, `REDIS_URL`, `VECTOR_STORE`, `QDRANT_URL`, `QDRANT_API_KEY` |
 | IA (LiteLLM) | `LITELLM_BASE_URL` (ou o alias legado `OLLAMA_BASE_URL`), `OLLAMA_API_KEY`, `OLLAMA_MODEL`, `FAST_MODEL`, `ANALYSIS_MODEL`, `OLLAMA_EMBEDDING_MODEL`, `OLLAMA_EMBEDDING_BASE_URL` |
 | Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_IDS`, `TELEGRAM_ENABLED`, `TELEGRAM_BOT_MODE` |
@@ -116,6 +116,34 @@ Mais capturas em `docs/evidence/` (`mobile/`, `news-grouping/`, `o-fio-pages-pre
 
 As actions de terceiros ficam fixadas por SHA de commit; os workflows internos usam `juninmd/base-actions/...@main`. Evidência da auditoria de guardrails: [`docs/evidence/base-actions-guardrails.png`](docs/evidence/base-actions-guardrails.png).
 
+## 🔌 Agent plugin (MCP)
+
+Este repositório é um [Agent Plugin](https://agent-plugins.org): `plugin.json` descreve o pacote e `mcp.json` aponta para o servidor MCP que o próprio app expõe em `/mcp` (Streamable HTTP, somente leitura).
+
+| Ferramenta | O que responde |
+|---|---|
+| `search_news` | busca nas notícias dos últimos 30 dias |
+| `latest_news` | últimas notícias, por categoria ou só IA |
+| `get_article` | detalhes de um artigo pelo id |
+| `top_stories` | histórias em destaque agora |
+| `trends` | termos e tópicos em alta numa janela de horas |
+| `list_topics` | tópicos acompanhados |
+| `source_health` | estado de cada fonte RSS |
+| `list_editions` | edições publicadas do O Fio |
+
+**No servidor.** `MCP_ALLOWED_GITHUB_LOGINS` (logins do GitHub, separados por vírgula) liga o `/mcp`. Sem ela, o endpoint não existe.
+
+**No Brain.** Em **Plugins**, cole `juninmd/fast-news`, revise e instale. O Brain usa o endereço interno do cluster e envia a identidade GitHub; não há token para configurar no plugin.
+
+**Em outros clientes.** O servidor pede `Authorization: Bearer <token GitHub>` de um login da lista. Use um token fine-grained **sem nenhuma permissão**, porque ele só prova quem você é. No Claude Code:
+
+```bash
+claude mcp add --transport http fast-news https://fast-news.antonio-code.duckdns.org/mcp \
+  --header "Authorization: Bearer $TOKEN_DE_IDENTIDADE"
+```
+
+Ao mudar ferramentas ou endereço, suba a `version` do `plugin.json`. O Brain só troca de versão depois de uma nova revisão.
+
 ## 🧩 Recursos de agregação (inspirados em awesome-ai-news)
 
 Tudo abaixo é **sem LLM**, exceto a tradução de títulos (cache permanente + limite diário).
@@ -124,7 +152,7 @@ Tudo abaixo é **sem LLM**, exceto a tradução de títulos (cache permanente + 
 |---|---|
 | Saúde das fontes | Feeds com 3+ falhas seguidas entram em quarentena com backoff (30min → 24h). `GET /api/sources[?status=quarantined]` e painel *Status* |
 | OPML | `GET /api/sources/opml` exporta; `POST /api/sources/opml` importa (`ADMIN_TOKEN`) |
-| MCP | `POST /mcp` (Streamable HTTP, stateless): tools somente leitura (`search_news`, `latest_news`, `get_article`, `top_stories`, `trends`, `list_topics`, `source_health`, `list_editions`) sobre a própria API. Exige `Authorization: Bearer <token GitHub>` de um login em `MCP_ALLOWED_GITHUB_LOGINS`; sem a variável, o endpoint não existe |
+| MCP | `POST /mcp`: ver [Agent plugin (MCP)](#-agent-plugin-mcp) |
 | Escritas | Feeds (`/api/news/feeds/*`), tópicos, `PATCH /api/financial/:id/dismiss` e envio manual ao Telegram exigem `ADMIN_TOKEN` (Bearer ou `x-admin-token`); em produção, sem o segredo, ficam fechadas. O painel pede o token uma vez e guarda no navegador. O webhook do Telegram só aceita updates com o `secret_token` derivado do token do bot. |
 | RSS / JSON Feed | `/api/feed.xml` e `/api/feed.json` (`?scope=ai&category=&minScore=&limit=`), com link WebSub opcional |
 | Digests 4h/dia/semana/mês | `GET /api/digests/{4h,daily,weekly,monthly}?format=json\|md\|txt\|script&scope=ai` — ranking por relevância já gravada + cobertura multi-fonte |

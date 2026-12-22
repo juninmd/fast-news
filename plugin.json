@@ -1,0 +1,14 @@
+{
+	"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+	"name": "fast-news",
+	"displayName": "Fast News",
+	"version": "1.0.0",
+	"description": "Notícias de tecnologia e IA do fast-news: busca, últimas, principais histórias, tendências, tópicos, saúde das fontes e edições do jornal O Fio. Somente leitura.",
+	"author": {
+		"name": "juninmd",
+		"url": "https://github.com/juninmd"
+	},
+	"repository": "https://github.com/juninmd/fast-news",
+	"license": "MIT",
+	"keywords": ["noticias", "ia", "rss", "mcp"]
+}

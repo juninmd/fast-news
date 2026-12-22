@@ -27,6 +27,7 @@ pnpm test:e2e                             # Playwright
 
 - `src/`: front. `backend/src/`: API, agent, and queues. `backend/src/config/env.ts`: env var source of truth.
 - `scripts/`: news agent (`news-agent.js`). `packages/`: `mcp`, `shared`.
+- `plugin.json` + `mcp.json` (root): this repo is an Agent Plugin for the `/mcp` endpoint (`backend/src/mcp/`). Bump `version` when tools or the URL change, and keep the README tool table in sync.
 - `site/`: VitePress newspaper. `site/edicoes/*`: published editions.
 - `desktop/`, `android/`, `ios/`, `capacitor.config.json`: native shells.
 - `docs/`: technical notes. `e2e/`: Playwright specs.
