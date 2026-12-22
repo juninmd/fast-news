@@ -275,7 +275,7 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 
 newsRouter.get("/search", async (req: Request, res: Response) => {
 	const q = queryString(req.query["q"]);
-	if (!q || q.trim().length < 3)
+	if (!q || q.trim().length < 2)
 		return res.status(400).json({ error: "Query too short" });
 
 	const cacheKey = hashKey("news:search", q.toLowerCase().trim());

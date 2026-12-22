@@ -64,6 +64,19 @@ export function keywordPatterns(text: string): string[] {
 }
 
 /**
+ * "IA", "5G" or "UE" alone: matched as a whole word, because `%ia%` would hit
+ * almost every title. Used only when the query has no longer word, so that "de"
+ * in a sentence never becomes a search term.
+ */
+export function shortWordPattern(text: string): string | null {
+	const words = text
+		.split(/[^\p{L}\p{N}]+/u)
+		.filter((word) => word.length === 2)
+		.slice(0, MAX_TOKENS);
+	return words.length ? `\\m(${words.join("|")})\\M` : null;
+}
+
+/**
  * Text search over title and summary only: `content` is large and there is no
  * trigram/full-text index, so scanning it would make the fallback slower than the
  * failure it replaces. `published_at` bounds the scan to the same window the
@@ -74,7 +87,10 @@ export async function searchArticlesByKeyword(
 	options: { limit: number; daysBack?: number },
 ): Promise<ArticleResult[]> {
 	const patterns = keywordPatterns(queryText);
-	if (patterns.length === 0) return [];
+	const shortWord = patterns.length === 0 ? shortWordPattern(queryText) : null;
+	if (patterns.length === 0 && !shortWord) return [];
+	const matches = (column: string) =>
+		shortWord ? `${column} ~* $2` : `${column} ILIKE ANY($2)`;
 
 	const daysBack = options.daysBack ?? 30;
 	const cacheKey = `rag:keyword:${createHash("sha256")
@@ -97,10 +113,10 @@ export async function searchArticlesByKeyword(
 		`SELECT id, title, summary, url, source, category, published_at, image_url
 		 FROM news_articles
 		 WHERE published_at > NOW() - ($1::text || ' days')::interval
-		   AND (title ILIKE ANY($2) OR summary ILIKE ANY($2))
-		 ORDER BY (title ILIKE ANY($2)) DESC, published_at DESC NULLS LAST
+		   AND (${matches("title")} OR ${matches("summary")})
+		 ORDER BY (${matches("title")}) DESC, published_at DESC NULLS LAST
 		 LIMIT $3`,
-		[daysBack, patterns, options.limit],
+		[daysBack, shortWord ?? patterns, options.limit],
 	);
 
 	const mapped: ArticleResult[] = result.rows.map((row) => ({

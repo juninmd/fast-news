@@ -128,6 +128,11 @@ function App() {
 	);
 	const [searchResults, setSearchResults] = useState<unknown[] | null>(null);
 	const [searchQuery, setSearchQuery] = useState("");
+	const [searchStatus, setSearchStatus] = useState<
+		"done" | "loading" | "error"
+	>("done");
+	// Newest search wins: a slow answer must not replace the one on screen.
+	const searchRequest = useRef(0);
 	const [searchFilters, setSearchFilters] = useState<SearchFilterState>(
 		DEFAULT_SEARCH_FILTERS,
 	);
@@ -239,19 +244,34 @@ function App() {
 		(query: string) => {
 			const q = query.trim();
 			if (!q) return;
+			if (q.length < 2) {
+				notify("Digite pelo menos 2 letras para buscar.");
+				return;
+			}
+			const mine = ++searchRequest.current;
 			setRecentSearches((prev) =>
 				[q, ...prev.filter((s) => s !== q)].slice(0, 5),
 			);
 			setSearchQuery(q);
 			setSearchFilters(DEFAULT_SEARCH_FILTERS);
+			setSearchResults([]);
+			setSearchGraph(null);
+			setSearchStatus("loading");
 			go("feed");
 			fetch(`/api/rag/search?q=${encodeURIComponent(q)}&limit=30`)
-				.then((r) => r.json())
+				.then((r) => {
+					if (!r.ok) throw new Error(`HTTP ${r.status}`);
+					return r.json();
+				})
 				.then((d) => {
+					if (mine !== searchRequest.current) return;
 					setSearchResults((d.results ?? []).map(toCardArticle));
 					setSearchGraph(d.graph ?? null);
+					setSearchStatus("done");
 				})
-				.catch(() => notify("A busca semântica não respondeu. Tente de novo."));
+				.catch(() => {
+					if (mine === searchRequest.current) setSearchStatus("error");
+				});
 		},
 		[go, notify],
 	);
@@ -271,6 +291,8 @@ function App() {
 	}, [handleSearch]);
 
 	const clearSearch = () => {
+		searchRequest.current++;
+		setSearchStatus("done");
 		setSearchResults(null);
 		setSearchGraph(null);
 		setSearchQuery("");
@@ -613,10 +635,22 @@ function App() {
 								{searchResults !== null && (
 									<div className="pulso-panel mb-5 p-4">
 										<div className="mb-3 flex flex-wrap items-center gap-2">
-											<p className="text-sm font-semibold">
-												{visibleResults?.length ?? 0} de {searchResults.length}{" "}
-												resultados para “{searchQuery}”
+											<p className="text-sm font-semibold" role="status">
+												{searchStatus === "loading"
+													? `Buscando “${searchQuery}”…`
+													: searchStatus === "error"
+														? `A busca por “${searchQuery}” não respondeu.`
+														: `${visibleResults?.length ?? 0} de ${searchResults.length} resultados para “${searchQuery}”`}
 											</p>
+											{searchStatus === "error" && (
+												<button
+													type="button"
+													className="pulso-chip"
+													onClick={() => handleSearch(searchQuery)}
+												>
+													Tentar de novo
+												</button>
+											)}
 											<button
 												type="button"
 												onClick={clearSearch}
@@ -625,21 +659,26 @@ function App() {
 												Limpar busca
 											</button>
 										</div>
-										<SearchFilters
-											items={
-												searchResults as Array<{
-													source: string;
-													category: string;
-												}>
-											}
-											value={searchFilters}
-											onChange={setSearchFilters}
-										/>
-										{visibleResults?.length === 0 && (
-											<p className="py-3 text-sm text-text-secondary">
-												Nenhum resultado com esses filtros.
-											</p>
+										{searchResults.length > 0 && (
+											<SearchFilters
+												items={
+													searchResults as Array<{
+														source: string;
+														category: string;
+													}>
+												}
+												value={searchFilters}
+												onChange={setSearchFilters}
+											/>
 										)}
+										{searchStatus === "done" &&
+											visibleResults?.length === 0 && (
+												<p className="py-3 text-sm text-text-secondary">
+													{searchResults.length === 0
+														? "Nada encontrado nos últimos 90 dias. Tente outras palavras."
+														: "Nenhum resultado com esses filtros."}
+												</p>
+											)}
 										{searchGraph && searchGraph.nodes.length > 1 && (
 											<Suspense fallback={<div className="pulso-graph-slot" />}>
 												<CorrelationGraph
@@ -671,7 +710,9 @@ function App() {
 								)}
 
 								<div className="pulso-bento">
-									{loading && feedList.length === 0
+									{(searchResults === null
+										? loading
+										: searchStatus === "loading") && feedList.length === 0
 										? Array.from({ length: 6 }).map((_, i) => (
 												<SkeletonCard key={i} />
 											))

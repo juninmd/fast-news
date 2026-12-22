@@ -10,7 +10,9 @@ const cacheGet = vi.fn();
 const cacheSet = vi.fn();
 vi.mock("./cache.js", () => ({ cacheGet, cacheSet }));
 
-const { keywordPatterns, searchArticles } = await import("./articleSearch.js");
+const { keywordPatterns, searchArticles, shortWordPattern } = await import(
+	"./articleSearch.js"
+);
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -67,6 +69,23 @@ describe("searchArticles", () => {
 
 		expect(result).toEqual({ mode: "keyword", items: [] });
 		expect(query).not.toHaveBeenCalled();
+	});
+});
+
+describe("two-letter topics (IA, 5G, UE)", () => {
+	it("are matched as whole words, not as a substring", async () => {
+		searchSimilarArticles.mockRejectedValueOnce(new Error("cooldown"));
+		query.mockResolvedValueOnce({ rows: [row] });
+		const result = await searchArticles("IA", { limit: 5 });
+		expect(result.items).toHaveLength(1);
+		const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+		expect(sql).toContain("title ~* $2");
+		expect(params[1]).toBe("\\m(IA)\\M");
+	});
+
+	it("cannot carry regex syntax into the query", () => {
+		expect(shortWordPattern(".* (ia) [a-z]+")).toBe("\\m(ia)\\M");
+		expect(shortWordPattern(".*")).toBeNull();
 	});
 });
 
