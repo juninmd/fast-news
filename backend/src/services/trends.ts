@@ -52,13 +52,31 @@ export interface TrendOptions {
 
 const HOUR = 3_600_000;
 
+/**
+ * Connectives that say nothing on their own. Kept out of the shared STOPWORDS
+ * because those also feed story clustering, where they are harmless.
+ */
+const FILLERS = new Set(
+	(
+		"what when where which while who whom whose why how your yours their theirs they them then than " +
+		"these those there here have has had will would could should can cannot does doing done being been " +
+		"about into over under just only also some such very more most much many make makes made using used uses " +
+		"quando onde quem qual quais porque porquê durante entre desde muito muita muitos muitas ainda tambem " +
+		"isso esse essa esses essas este esta estes estas seu sua seus suas pode podem deve devem sera serao " +
+		"esta estao tem têm tinha foram novo nova novos novas"
+	).split(/\s+/),
+);
+
+/** A bare year is not a subject; "copa 2026" still is. */
+const isYear = (key: string) => /^(19|20)\d{2}$/.test(key);
+
 /** Unigrams and adjacent pairs of a headline: match key -> display form. */
 function termsOf(title: string): Map<string, string> {
 	const tokens = tokenizeWithForms(title).filter(
-		(t) => t.key.length >= 4 || /\d/.test(t.key),
+		(t) => !FILLERS.has(t.key) && (t.key.length >= 4 || /\d/.test(t.key)),
 	);
 	const out = new Map<string, string>();
-	for (const t of tokens) out.set(t.key, t.form);
+	for (const t of tokens) if (!isYear(t.key)) out.set(t.key, t.form);
 	for (let i = 0; i + 1 < tokens.length; i++) {
 		const [a, b] = [tokens[i], tokens[i + 1]];
 		if (a && b) out.set(`${a.key} ${b.key}`, `${a.form} ${b.form}`);
