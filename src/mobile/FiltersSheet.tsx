@@ -1,3 +1,4 @@
+import { PushToggle } from "../components/Pulso/PushToggle";
 import { CloseIcon } from "./Icons";
 
 export interface FeedFilters {
@@ -212,6 +213,9 @@ export function FiltersSheet({
 						checked={filters.hideRead}
 						onChange={(hideRead) => set({ hideRead })}
 					/>
+				</div>
+				<div className="mt-4">
+					<PushToggle />
 				</div>
 
 				<div className="mt-5 flex gap-3">
