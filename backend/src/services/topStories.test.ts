@@ -107,7 +107,7 @@ describe("leadScore", () => {
 			importance_score: 6,
 			image_url: "https://x.com/i.jpg",
 		});
-		const fake = member({ importance_score: 8, fake_news_score: 0.8 });
+		const fake = member({ importance_score: 8, fake_news_score: 8 });
 		expect(leadScore(pic)).toBeGreaterThan(leadScore(plain));
 		expect(leadScore(fake)).toBeLessThan(leadScore(plain));
 	});
@@ -116,8 +116,42 @@ describe("leadScore", () => {
 		const out = composeTopStories(
 			[story("s1")],
 			[
-				member({ id: "a1", importance_score: 9, fake_news_score: 0.9 }),
+				member({ id: "a1", importance_score: 9, fake_news_score: 9 }),
 				member({ id: "a2", source: "BBC", importance_score: 7 }),
+			],
+			NOW,
+		);
+		expect(out[0]?.id).toBe("a2");
+	});
+});
+
+describe("leadScore na escala real de fake_news_score (1 a 10)", () => {
+	it("não pune artigo avaliado como confiável (1 a 6)", () => {
+		const unscored = member({ importance_score: 6 });
+		for (const score of [1, 3, 6]) {
+			expect(
+				leadScore(member({ importance_score: 6, fake_news_score: score })),
+			).toBe(leadScore(unscored));
+		}
+	});
+
+	it("pune só o que passa do limite de crédito (> 6), como push e Telegram", () => {
+		const credible = member({ importance_score: 6, fake_news_score: 6 });
+		const suspect = member({ importance_score: 6, fake_news_score: 7 });
+		expect(leadScore(suspect)).toBe(leadScore(credible) - 3);
+	});
+
+	it("escolhe como capa o artigo confiável, não o suspeito, quando ambos têm nota", () => {
+		const out = composeTopStories(
+			[story("s1")],
+			[
+				member({ id: "a1", importance_score: 7, fake_news_score: 9 }),
+				member({
+					id: "a2",
+					source: "BBC",
+					importance_score: 6,
+					fake_news_score: 1,
+				}),
 			],
 			NOW,
 		);
