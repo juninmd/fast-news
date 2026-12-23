@@ -56,7 +56,20 @@ export function matchesTarget(
 	const sections = new Set(target.sections.map(norm));
 	if (f.sections.some((s) => sections.has(norm(s)))) return true;
 	const text = norm(target.text);
-	return f.keywords.some((k) => text.includes(norm(k)));
+	return f.keywords.some((k) => keywordPattern(norm(k)).test(text));
+}
+
+const escapeRegExp = (s: string): string =>
+	s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * A keyword starts a word ("dolar" finds "dolares"), so "ia" no longer fires on
+ * "Bahia" or "noticias". Up to 3 letters it is an acronym and must be the whole
+ * word: "PT" must not match "pts" or "Apto".
+ */
+function keywordPattern(k: string): RegExp {
+	const end = k.length <= 3 ? "(?![\\p{L}\\p{N}])" : "";
+	return new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(k)}${end}`, "u");
 }
 
 export function editionPushTarget(draft: EditionDraft): PushTarget {
