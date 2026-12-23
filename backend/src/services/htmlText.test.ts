@@ -13,6 +13,15 @@ describe("decodeEntities", () => {
 		).toBe("A & B “x” …");
 	});
 
+	it("decodes Portuguese accented entities, keeping their case", () => {
+		expect(decodeEntities("Elei&ccedil;&otilde;es em S&atilde;o Paulo")).toBe(
+			"Eleições em São Paulo",
+		);
+		expect(
+			decodeEntities("&Aacute;GUA e &aacute;gua, p&ecirc;ssego, &agrave;s"),
+		).toBe("ÁGUA e água, pêssego, às");
+		expect(decodeEntities("&amp;eacute; e &bogus;")).toBe("é e &bogus;");
+	});
 	it("fixes double-encoded text and leaves unknown entities alone", () => {
 		expect(decodeEntities("It&amp;#039;s")).toBe("It's");
 		expect(decodeEntities("&bogus; & 100%")).toBe("&bogus; & 100%");
