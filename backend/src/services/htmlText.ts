@@ -24,6 +24,21 @@ const NAMED_ENTITIES: Record<string, string> = {
 	deg: "°",
 };
 
+// Accented letters (&aacute; &Atilde; &ccedil; ...): case matters, so they are keyed by exact name.
+const MARKS: Record<string, [string, string]> = {
+	acute: ["\u0301", "aeiouy"],
+	grave: ["\u0300", "aeiou"],
+	circ: ["\u0302", "aeiou"],
+	tilde: ["\u0303", "ano"],
+	uml: ["\u0308", "aeiouy"],
+	cedil: ["\u0327", "c"],
+};
+const ACCENTED: Record<string, string> = {};
+for (const [mark, [combining, letters]] of Object.entries(MARKS)) {
+	for (const l of letters + letters.toUpperCase())
+		ACCENTED[`${l}${mark}`] = `${l}${combining}`.normalize("NFC");
+}
+
 const ENTITY_RE = /&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z][a-z0-9]{1,8}));/gi;
 
 function codePoint(code: number, original: string): string {
@@ -38,7 +53,12 @@ function decodeOnce(text: string): string {
 	return text.replace(ENTITY_RE, (match, dec, hex, name) => {
 		if (dec) return codePoint(Number(dec), match);
 		if (hex) return codePoint(Number.parseInt(hex, 16), match);
-		return NAMED_ENTITIES[String(name).toLowerCase()] ?? match;
+		const exact = String(name);
+		if (Object.hasOwn(ACCENTED, exact)) return ACCENTED[exact] as string;
+		const lower = exact.toLowerCase();
+		return Object.hasOwn(NAMED_ENTITIES, lower)
+			? (NAMED_ENTITIES[lower] as string)
+			: match;
 	});
 }
 
