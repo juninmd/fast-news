@@ -148,7 +148,7 @@ export const FEED_SOURCES = [
 	},
 	{
 		url: "https://news.mit.edu/rss/topic/artificial-intelligence2",
-		category: "IA",
+		category: "AI Frontier",
 		company: "MIT News",
 	},
 	{ url: "https://news.ycombinator.com/rss", category: "Tecnologia" },

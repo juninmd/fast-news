@@ -106,6 +106,13 @@ const CATEGORY_HUES: Record<string, string> = {
 	Negócios: "#f5b640",
 	Cripto: "#f7931a",
 	Ciência: "#2dd4bf",
+	Política: "#e5484d",
+	Economia: "#f5b640",
+	Esportes: "#18b26b",
+	Saúde: "#2dd4bf",
+	Clima: "#00b3ff",
+	Entretenimento: "#ff3d9a",
+	Segurança: "#7c5cff",
 };
 
 /** Aurora tint for the active category; undefined keeps the theme default. */
