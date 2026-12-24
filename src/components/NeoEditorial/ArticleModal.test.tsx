@@ -171,6 +171,50 @@ describe("ArticleModal", () => {
 		expect(await screen.findByText(message)).toBeInTheDocument();
 	});
 
+	it("reads the article aloud and stops when pressed again", async () => {
+		const speak = vi.fn();
+		const cancel = vi.fn();
+		class Utterance {
+			text: string;
+			lang = "";
+			onend: (() => void) | null = null;
+			onerror: (() => void) | null = null;
+			constructor(text: string) {
+				this.text = text;
+			}
+		}
+		vi.stubGlobal("SpeechSynthesisUtterance", Utterance);
+		vi.stubGlobal("speechSynthesis", { speak, cancel });
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (url: string) => ({
+				ok: true,
+				json: async () =>
+					url.endsWith("/related")
+						? { data: [] }
+						: { ...article("a", "Ouvível"), content: "Corpo da matéria." },
+			})),
+		);
+
+		render(<ArticleModal articleId="a" onClose={noop} />);
+		fireEvent.click(
+			await screen.findByRole("button", { name: "Ouvir matéria" }),
+		);
+
+		expect(speak).toHaveBeenCalledTimes(1);
+		const utterance = speak.mock.calls[0]?.[0] as Utterance;
+		expect(utterance.text).toBe("Ouvível. Corpo da matéria.");
+		expect(utterance.lang).toBe("pt-BR");
+
+		const stop = screen.getByRole("button", { name: "Parar leitura" });
+		expect(stop).toHaveAttribute("aria-pressed", "true");
+		fireEvent.click(stop);
+		expect(cancel).toHaveBeenCalled();
+		expect(
+			screen.getByRole("button", { name: "Ouvir matéria" }),
+		).toBeInTheDocument();
+	});
+
 	it("aborts the previous article's requests when the reader switches", async () => {
 		const signals: AbortSignal[] = [];
 		vi.stubGlobal(
