@@ -1245,25 +1245,26 @@ function isValidFeedUrl(url: string): boolean {
 export async function syncDefaultFeeds(): Promise<void> {
 	try {
 		// Upsert idempotente: insere apenas fontes novas, preserva is_active de existentes
-		let inserted = 0;
-		for (const source of FEED_SOURCES) {
-			if (!isValidFeedUrl(source.url)) {
-				console.warn(`[sources] Skipping malformed feed URL: ${source.url}`);
-				continue;
-			}
-			const res = await query(
-				"INSERT INTO source_feeds (name, url, category, company, is_active) VALUES ($1, $2, $3, $4, true) ON CONFLICT (url) DO NOTHING",
-				[
-					source.company || "Fonte",
-					source.url,
-					source.category,
-					source.company,
-				],
-			);
-			inserted += res.rowCount ?? 0;
-		}
-		if (inserted > 0)
-			console.log(`[sources] Seeded ${inserted} new default sources.`);
+		const valid = FEED_SOURCES.filter((source) => {
+			if (isValidFeedUrl(source.url)) return true;
+			console.warn(`[sources] Skipping malformed feed URL: ${source.url}`);
+			return false;
+		});
+		const seeded = await query(
+			`INSERT INTO source_feeds (name, url, category, company, is_active)
+			 SELECT name, url, category, company, true
+			   FROM unnest($1::text[], $2::text[], $3::text[], $4::text[])
+			        AS s(name, url, category, company)
+			 ON CONFLICT (url) DO NOTHING`,
+			[
+				valid.map((s) => s.company || "Fonte"),
+				valid.map((s) => s.url),
+				valid.map((s) => s.category),
+				valid.map((s) => s.company ?? null),
+			],
+		);
+		if (seeded.rowCount)
+			console.log(`[sources] Seeded ${seeded.rowCount} new default sources.`);
 
 		const retired = await query(
 			"UPDATE source_feeds SET is_active = false WHERE url = ANY($1) AND is_active = true",

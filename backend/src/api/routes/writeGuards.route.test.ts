@@ -245,3 +245,16 @@ describe("credibilidade (rota pública)", () => {
 		expect(analyzeCredibility).toHaveBeenCalledOnce();
 	});
 });
+
+describe("GET /api/news/feeds/list", () => {
+	// It used to re-insert every default feed (238 INSERTs) on each read, which
+	// also brought back the ones the admin had just deleted.
+	it("only reads", async () => {
+		query.mockClear();
+		query.mockResolvedValueOnce({ rows: [{ id: ID }], rowCount: 1 });
+		const res = await fetch(`${base}/api/news/feeds/list`);
+		expect(await res.json()).toEqual({ data: [{ id: ID }] });
+		expect(query).toHaveBeenCalledOnce();
+		expect(query.mock.calls[0]?.[0]).toMatch(/^SELECT/);
+	});
+});
