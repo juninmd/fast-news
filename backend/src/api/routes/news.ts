@@ -666,7 +666,14 @@ newsRouter.delete(
 	async (req: Request, res: Response) => {
 		const { id } = req.params;
 		try {
-			const r = await query("DELETE FROM source_feeds WHERE id = $1", [id]);
+			// One statement, so a removal is never left without its record: the boot
+			// sync would then bring a default source back.
+			const r = await query(
+				`WITH gone AS (DELETE FROM source_feeds WHERE id = $1 RETURNING url)
+				 INSERT INTO removed_feeds (url) SELECT url FROM gone
+				 ON CONFLICT (url) DO UPDATE SET removed_at = NOW()`,
+				[id],
+			);
 			if (!r.rowCount) return res.status(404).json({ error: "Feed not found" });
 			return res.json({ success: true });
 		} catch (error) {

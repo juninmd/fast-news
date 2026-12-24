@@ -162,6 +162,21 @@ describe("toggle e exclusão de feed", () => {
 		expect((await toggle({ id: ID, isActive: false })).status).toBe(404);
 	});
 
+	it("exclusão guarda a URL no mesmo comando, para o sync da subida não recriar", async () => {
+		query.mockResolvedValueOnce({ rows: [], rowCount: 1 });
+		const res = await fetch(`${base}/api/news/feeds/${ID}`, {
+			method: "DELETE",
+			headers: admin,
+		});
+		expect(res.status).toBe(200);
+		expect(query).toHaveBeenCalledOnce();
+		const [sql, params] = query.mock.calls[0] ?? [];
+		expect(sql).toMatch(
+			/DELETE FROM source_feeds WHERE id = \$1 RETURNING url[\s\S]*INSERT INTO removed_feeds/,
+		);
+		expect(params).toEqual([ID]);
+	});
+
 	it("exclusão de feed inexistente → 404", async () => {
 		query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
 		const res = await fetch(`${base}/api/news/feeds/${ID}`, {

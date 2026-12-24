@@ -1245,6 +1245,7 @@ function isValidFeedUrl(url: string): boolean {
 export async function syncDefaultFeeds(): Promise<void> {
 	try {
 		// Upsert idempotente: insere apenas fontes novas, preserva is_active de existentes
+		// e não traz de volta as que o leitor excluiu
 		const valid = FEED_SOURCES.filter((source) => {
 			if (isValidFeedUrl(source.url)) return true;
 			console.warn(`[sources] Skipping malformed feed URL: ${source.url}`);
@@ -1255,6 +1256,7 @@ export async function syncDefaultFeeds(): Promise<void> {
 			 SELECT name, url, category, company, true
 			   FROM unnest($1::text[], $2::text[], $3::text[], $4::text[])
 			        AS s(name, url, category, company)
+			  WHERE NOT EXISTS (SELECT 1 FROM removed_feeds r WHERE r.url = s.url)
 			 ON CONFLICT (url) DO NOTHING`,
 			[
 				valid.map((s) => s.company || "Fonte"),

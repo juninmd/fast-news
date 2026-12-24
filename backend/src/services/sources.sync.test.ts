@@ -29,3 +29,11 @@ it("seeds every source in one statement, not one per feed", async () => {
 		expect(companies?.[i]).toBeNull();
 	}
 });
+
+it("does not bring back a default source the reader removed", async () => {
+	await syncDefaultFeeds();
+	const [sql] = query.mock.calls.find(([text]) => /INSERT/.test(text)) ?? [];
+	expect(sql).toMatch(
+		/NOT EXISTS \(SELECT 1 FROM removed_feeds r WHERE r\.url = s\.url\)/,
+	);
+});
