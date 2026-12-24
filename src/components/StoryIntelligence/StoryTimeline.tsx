@@ -1,4 +1,5 @@
 import type { TimelineEvent } from "../../hooks/useStories";
+import { EVENT_LABELS } from "./labels";
 
 const EVENT_STYLES: Record<string, { color: string; icon: string }> = {
 	new_development: { color: "bg-accent-primary", icon: "●" },
@@ -37,8 +38,9 @@ export function StoryTimeline({ events }: Props) {
 
 							<div className="border border-border-subtle p-3">
 								<div className="mb-1 flex items-center gap-2">
-									<span className="border border-border-subtle px-1.5 py-0.5 font-mono text-xs capitalize text-text-secondary">
-										{event.eventType.replace("_", " ")}
+									<span className="border border-border-subtle px-1.5 py-0.5 font-mono text-xs text-text-secondary">
+										{EVENT_LABELS[event.eventType] ??
+											EVENT_LABELS["new_development"]}
 									</span>
 									<span className="ml-auto font-mono text-xs text-text-secondary">
 										{date.toLocaleDateString("pt-BR")}{" "}

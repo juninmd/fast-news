@@ -1,10 +1,16 @@
+import { Activity } from "lucide-react";
 import type { StoryNode } from "../../hooks/useStories";
+import { EmptyState } from "../NeoEditorial/EmptyState";
+import { IMPACT_LABELS, SIGNAL_LABELS } from "./labels";
 
-const SIGNAL_CONFIG = {
-	bullish: { label: "Alta", color: "text-tone-ok", arrow: "↑" },
-	bearish: { label: "Baixa", color: "text-tone-danger", arrow: "↓" },
-	neutral: { label: "Neutro", color: "text-text-secondary", arrow: "→" },
+const SIGNAL_COLORS: Record<string, string> = {
+	bullish: "text-tone-ok",
+	bearish: "text-tone-danger",
+	neutral: "text-text-secondary",
 };
+
+const ROW =
+	"block w-full cursor-pointer p-3 text-left transition-colors hover:bg-bg-tertiary/40";
 
 const IMPACT_BADGE: Record<string, string> = {
 	critical: "border-accent-tertiary text-tone-danger",
@@ -15,10 +21,17 @@ const IMPACT_BADGE: Record<string, string> = {
 
 interface Props {
 	stories: StoryNode[];
+	loading?: boolean;
+	error?: Error | null;
 	onStoryClick?: (story: StoryNode) => void;
 }
 
-export function IntelligencePanel({ stories, onStoryClick }: Props) {
+export function IntelligencePanel({
+	stories,
+	loading = false,
+	error = null,
+	onStoryClick,
+}: Props) {
 	const opportunities = stories.filter(
 		(s) => s.financialSignal && s.affectedAssets?.length > 0,
 	);
@@ -36,22 +49,20 @@ export function IntelligencePanel({ stories, onStoryClick }: Props) {
 					<div className="divide-y divide-border-subtle border border-border-subtle">
 						{opportunities.slice(0, 5).map((story) => {
 							const signal = story.financialSignal ?? "neutral";
-							const cfg =
-								SIGNAL_CONFIG[signal as keyof typeof SIGNAL_CONFIG] ??
-								SIGNAL_CONFIG.neutral;
 							return (
-								<div
+								<button
+									type="button"
 									key={story.id}
 									onClick={() => onStoryClick?.(story)}
-									className="cursor-pointer p-3 transition-colors hover:bg-bg-tertiary/40"
+									className={ROW}
 								>
-									<div className="mb-1 flex items-center justify-between">
+									<span className="mb-1 flex items-center justify-between">
 										<span
-											className={`font-mono text-sm font-bold ${cfg.color}`}
+											className={`font-mono text-sm font-bold ${SIGNAL_COLORS[signal]}`}
 										>
-											{cfg.arrow} {cfg.label}
+											{SIGNAL_LABELS[signal]}
 										</span>
-										<div className="flex flex-wrap justify-end gap-1">
+										<span className="flex flex-wrap justify-end gap-1">
 											{story.affectedAssets.slice(0, 3).map((a) => (
 												<span
 													key={a}
@@ -60,12 +71,12 @@ export function IntelligencePanel({ stories, onStoryClick }: Props) {
 													{a}
 												</span>
 											))}
-										</div>
-									</div>
-									<p className="line-clamp-2 text-xs text-text-primary">
+										</span>
+									</span>
+									<span className="line-clamp-2 text-xs text-text-primary">
 										{story.title}
-									</p>
-								</div>
+									</span>
+								</button>
 							);
 						})}
 					</div>
@@ -79,37 +90,55 @@ export function IntelligencePanel({ stories, onStoryClick }: Props) {
 					</h3>
 					<div className="divide-y divide-border-subtle border border-border-subtle">
 						{critical.slice(0, 4).map((story) => (
-							<div
+							<button
+								type="button"
 								key={story.id}
 								onClick={() => onStoryClick?.(story)}
-								className="cursor-pointer p-3 transition-colors hover:bg-bg-tertiary/40"
+								className={ROW}
 							>
-								<div className="mb-1 flex items-start gap-2">
+								<span className="mb-1 flex items-start gap-2">
 									<span
-										className={`border px-1.5 py-0.5 font-mono text-xs uppercase ${IMPACT_BADGE[story.impactLevel]}`}
+										className={`border px-1.5 py-0.5 font-mono text-xs ${IMPACT_BADGE[story.impactLevel]}`}
 									>
-										{story.impactLevel}
+										{IMPACT_LABELS[story.impactLevel]}
 									</span>
-								</div>
-								<p className="line-clamp-2 text-xs font-medium text-text-primary">
+								</span>
+								<span className="line-clamp-2 text-xs font-medium text-text-primary">
 									{story.title}
-								</p>
+								</span>
 								{story.worldImpact && (
-									<p className="mt-1 line-clamp-2 text-xs text-text-secondary">
+									<span className="mt-1 line-clamp-2 text-xs text-text-secondary">
 										{story.worldImpact}
-									</p>
+									</span>
 								)}
-							</div>
+							</button>
 						))}
 					</div>
 				</section>
 			)}
 
-			{opportunities.length === 0 && critical.length === 0 && (
-				<p className="py-6 text-center font-mono text-xs text-text-secondary">
-					Aguardando análise de histórias...
-				</p>
-			)}
+			{opportunities.length === 0 &&
+				critical.length === 0 &&
+				(loading ? (
+					<p
+						role="status"
+						className="py-16 text-center text-sm text-text-secondary"
+					>
+						Lendo as histórias…
+					</p>
+				) : (
+					<EmptyState
+						icon={<Activity />}
+						title={
+							error ? "As histórias não carregaram" : "Nenhum sinal forte agora"
+						}
+						text={
+							error
+								? "Verifique a conexão e tente de novo."
+								: "Aqui aparecem as histórias com impacto alto ou com efeito no mercado."
+						}
+					/>
+				))}
 		</div>
 	);
 }
