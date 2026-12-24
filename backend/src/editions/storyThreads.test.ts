@@ -29,7 +29,10 @@ describe("buildStoryThreads", () => {
 	it("builds an ordered thread, preferring what_changed over the headline", () => {
 		const [t] = buildStoryThreads(
 			[
-				row(3, { event_type: "resolution", what_changed: "PF cancela" }),
+				row(3, {
+					event_type: "resolution",
+					what_changed: "PF cancela o passaporte",
+				}),
 				row(1),
 				row(2, { event_type: "escalation" }),
 			],
@@ -39,7 +42,7 @@ describe("buildStoryThreads", () => {
 		expect(t?.eventos.map((e) => [e.texto, e.tipo])).toEqual([
 			["manchete 1", "development"],
 			["manchete 2", "escalation"],
-			["PF cancela", "resolution"],
+			["PF cancela o passaporte", "resolution"],
 		]);
 	});
 
@@ -83,6 +86,53 @@ describe("buildStoryThreads", () => {
 			byArticle,
 		);
 		expect(out.map((t) => t.storyId)).toEqual(["s3", "s2", "s1"]);
+	});
+});
+
+describe("buildStoryThreads with what the model really wrote", () => {
+	it("titles the thread with its first headline when the stored title is about the analysis", () => {
+		const [t] = buildStoryThreads(
+			[1, 2].map((n) =>
+				row(n, {
+					story_title: "Análise do Novo Artigo no Contexto da História",
+				}),
+			),
+			byArticle,
+		);
+		expect(t?.tema).toBe(byArticle.get("art-1")?.title);
+	});
+
+	it("does not make a thread of forecasts for different cities", () => {
+		const pages = ["Buritizal", "Cajuru", "Barretos"].map((city, i) =>
+			headline({
+				sourceId: `w${i}`,
+				title: `Previsão do tempo hoje para ${city} (SP): ${["sol", "chuva forte", "nublado"][i]}`,
+				createdAt: at(20 + i),
+			}),
+		);
+		const map = new Map(pages.map((h) => [h.sourceId as string, h]));
+		expect(
+			buildStoryThreads(
+				pages.map((h) => ({ ...row(1), article_id: h.sourceId as string })),
+				map,
+			),
+		).toEqual([]);
+	});
+
+	it("does not make a thread of items collected in the same minute", () => {
+		const chapters = [
+			"Redução de dimensionalidade",
+			"Detecção de anomalias",
+		].map((title, i) =>
+			headline({ sourceId: `k${i}`, title, createdAt: at(30) }),
+		);
+		const map = new Map(chapters.map((h) => [h.sourceId as string, h]));
+		expect(
+			buildStoryThreads(
+				chapters.map((h) => ({ ...row(1), article_id: h.sourceId as string })),
+				map,
+			),
+		).toEqual([]);
 	});
 });
 
