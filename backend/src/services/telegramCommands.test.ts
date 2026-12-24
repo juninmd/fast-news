@@ -29,6 +29,7 @@ vi.mock("./analysis.js", () => ({
 import { articleLink, registerCommands } from "./telegramCommands.js";
 
 interface Sent {
+	method?: string;
 	text: string;
 	parse_mode?: string;
 }
@@ -44,11 +45,11 @@ function setup(refuse: (m: Sent) => boolean = () => false) {
 		username: "fastnews_bot",
 	} as never;
 	vi.spyOn(Telegram.prototype, "callApi").mockImplementation((async (
-		_method: string,
+		method: string,
 		payload: Sent,
 	) => {
 		if (refuse(payload)) throw new Error("400: can't parse entities");
-		sent.push(payload);
+		sent.push({ ...payload, method });
 		return {};
 	}) as never);
 	registerCommands(bot);
@@ -72,7 +73,7 @@ function setup(refuse: (m: Sent) => boolean = () => false) {
 					: undefined,
 			},
 		} as never);
-	return { say, sent };
+	return { say, sent, bot };
 }
 
 const last = (sent: Sent[]) => sent[sent.length - 1];
@@ -137,6 +138,35 @@ describe("telegram commands", () => {
 		expect(last(sent)?.text).toContain("Tente de novo");
 		await say("/news");
 		expect(last(sent)?.text).toContain("TOP NOTÍCIAS");
+	});
+
+	it("tells only who tapped when a card's button fails", async () => {
+		const { bot, sent } = setup();
+		bot.action("fb:like", () => {
+			throw new Error("db down");
+		});
+		await bot.handleUpdate({
+			update_id: 2,
+			callback_query: {
+				id: "q",
+				chat_instance: "c",
+				from: { id: 9, is_bot: false, first_name: "A" },
+				message: {
+					message_id: 1,
+					date: 1,
+					chat: { id: -100, type: "channel" },
+				},
+				data: "fb:like",
+			},
+		} as never);
+		expect(sent.map((m) => m.method)).toEqual(["answerCallbackQuery"]);
+	});
+
+	it("splits a pulse longer than one Telegram message", async () => {
+		mocks.generateGlobalPulse.mockResolvedValue("a".repeat(5000));
+		const { say, sent } = setup((m) => (m.text?.length ?? 0) > 4096);
+		await say("/pulse");
+		expect(sent.slice(1).map((m) => m.text.length)).toEqual([4000, 1000]);
 	});
 
 	it("escapes titles, sources and links in /news", async () => {

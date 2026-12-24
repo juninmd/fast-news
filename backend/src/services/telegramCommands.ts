@@ -18,6 +18,7 @@ type Handler = (ctx: Context) => Promise<unknown>;
 
 const NO_PREVIEW = { link_preview_options: { is_disabled: true } };
 const MAX_QUESTION = 300;
+const FAILED = "❌ Não consegui responder agora. Tente de novo em instantes.";
 
 const MENU = {
 	pulse: "🌌 Neo-Pulse",
@@ -63,11 +64,7 @@ const help: Handler = (ctx) =>
 
 const pulse: Handler = async (ctx) => {
 	await ctx.reply("🌌 Gerando Neo-Pulse Global...");
-	const text = await generateGlobalPulse();
-	// The model writes the Markdown: one unpaired "*" makes Telegram refuse it.
-	await ctx
-		.reply(text, { parse_mode: "Markdown" })
-		.catch(() => ctx.reply(text));
+	await sendLongMessage(ctx, await generateGlobalPulse(), "Markdown");
 };
 
 const news: Handler = async (ctx) => {
@@ -136,7 +133,7 @@ const analysis: Handler = async (ctx) => {
 		: list[0];
 	if (!topic) return ctx.reply("❌ Tópico não encontrado.");
 	await ctx.reply("⏳ Analisando...");
-	return sendLongMessage(ctx, await analyzeTopicWithRAG(topic));
+	return sendLongMessage(ctx, await analyzeTopicWithRAG(topic), "HTML");
 };
 
 const ask: Handler = async (ctx) => {
@@ -160,12 +157,15 @@ const ask: Handler = async (ctx) => {
 	);
 };
 
-async function sendLongMessage(ctx: Context, text: string): Promise<void> {
+/** The model writes the markup: one unpaired "*" makes Telegram refuse it. */
+async function sendLongMessage(
+	ctx: Context,
+	text: string,
+	parse_mode: "HTML" | "Markdown",
+): Promise<void> {
 	const chunks = text.match(/[\s\S]{1,4000}/g) ?? [];
 	for (const chunk of chunks)
-		await ctx
-			.reply(chunk, { parse_mode: "HTML" })
-			.catch(() => ctx.reply(chunk));
+		await ctx.reply(chunk, { parse_mode }).catch(() => ctx.reply(chunk));
 }
 
 const COMMANDS = {
@@ -193,8 +193,12 @@ export function registerCommands(bot: Telegraf): void {
 			`[Telegram] ${ctx.updateType} failed:`,
 			(err as Error).message,
 		);
-		await ctx
-			.reply("❌ Não consegui responder agora. Tente de novo em instantes.")
-			.catch(() => undefined);
+		// Telegraf stops waiting after 90 s, but the answer still arrives.
+		if ((err as Error).name === "TimeoutError") return;
+		// A button under a card may live in a channel: only who tapped is told.
+		const told = ctx.callbackQuery
+			? ctx.answerCbQuery(FAILED)
+			: ctx.reply(FAILED);
+		await told.catch(() => undefined);
 	});
 }
