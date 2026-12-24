@@ -1,11 +1,20 @@
 import { ToastProvider } from "@juninmd/sonido";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./AppNeo";
+// The reader is a lazy chunk: loaded here so a busy machine does not time out.
+import "./components/NeoEditorial/ArticleModal";
 
+const ID = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
 const article = {
-	id: "a1",
+	id: ID,
 	title: "Copom mantém juros",
 	summary: "Resumo",
 	content: "Texto completo da matéria.",
@@ -33,7 +42,7 @@ beforeEach(() => {
 				return new Promise<Response>((resolve) => {
 					answerCredibility = resolve;
 				});
-			if (pathname === "/api/news/a1")
+			if (pathname === `/api/news/${ID}`)
 				return Promise.resolve(Response.json(article));
 			if (pathname === "/api/news")
 				return Promise.resolve(
@@ -83,6 +92,32 @@ it("opens the text at once and shows the credibility when it arrives", async () 
 	expect(screen.getByText("Dados do Banco Central.")).toBeInTheDocument();
 });
 
+it("keeps the analysis through focus mode", async () => {
+	openApp("/?view=feed");
+	await openCard();
+	await screen.findByText(article.content);
+	await act(async () =>
+		answerCredibility(Response.json({ fakeNewsScore: 7.4, reasoning: "x" })),
+	);
+	const focus = screen.getByRole("button", { name: "Modo foco" });
+	await userEvent.click(focus);
+	expect(screen.getByText(/Credibilidade 4\/10/)).not.toBeVisible();
+	await userEvent.click(focus);
+	expect(screen.getByText(/Credibilidade 4\/10/)).toBeVisible();
+	expect(calls.filter((c) => c.startsWith("POST"))).toHaveLength(1);
+});
+
+it("a double Escape closes the article only once", async () => {
+	openApp("/?view=feed");
+	await openCard();
+	await screen.findByRole("dialog");
+	const back = vi.spyOn(window.history, "back");
+	fireEvent.keyDown(window, { key: "Escape" });
+	fireEvent.keyDown(window, { key: "Escape" });
+	expect(back).toHaveBeenCalledOnce();
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
 it("says when the analysis fails and lets the reader ask again", async () => {
 	openApp("/?view=feed");
 	await openCard();
@@ -96,7 +131,7 @@ it("says when the analysis fails and lets the reader ask again", async () => {
 it("closes the article, and not the site, on the browser's Back", async () => {
 	openApp("/?view=feed");
 	await openCard();
-	expect(window.location.search).toBe("?article=a1");
+	expect(window.location.search).toBe(`?article=${ID}`);
 	await screen.findByRole("dialog");
 	act(() => window.history.back());
 	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -107,7 +142,7 @@ it("closes the article, and not the site, on the browser's Back", async () => {
 });
 
 it("a shared link opens the text without spending an analysis", async () => {
-	openApp("/?id=a1");
+	openApp(`/?id=${ID}`);
 	expect(await screen.findByText(article.content)).toBeInTheDocument();
 	expect(calls.some((c) => c.startsWith("POST"))).toBe(false);
 	await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
@@ -116,13 +151,13 @@ it("a shared link opens the text without spending an analysis", async () => {
 });
 
 it("saves from inside the reader", async () => {
-	openApp("/?id=a1");
+	openApp(`/?id=${ID}`);
 	const dialog = await screen.findByRole("dialog", { name: article.title });
 	const save = dialog.querySelector<HTMLButtonElement>(
 		'button[aria-label="Salvar"]',
 	);
 	await userEvent.click(save!);
 	expect(JSON.parse(localStorage.getItem("fn_bookmarks") ?? "[]")).toContain(
-		"a1",
+		ID,
 	);
 });

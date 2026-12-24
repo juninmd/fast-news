@@ -51,6 +51,8 @@ interface RelatedArticle {
 	url: string;
 }
 
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 function galleryImages(article: Article): GalleryImage[] {
 	return (article.media ?? [])
 		.filter((m) => m.type === "image")
@@ -393,12 +395,16 @@ export function ArticleModal({
 									</ul>
 								)}
 
-								{!focusMode && (
-									<CredibilityNote
-										key={article.id}
-										articleId={article.id}
-										auto={analyze}
-									/>
+								{/* Hidden, not removed: focus mode must not lose the analysis.
+								    Synthetic pages (X trends) have no row to analyze. */}
+								{UUID.test(article.id) && (
+									<div hidden={focusMode}>
+										<CredibilityNote
+											key={article.id}
+											articleId={article.id}
+											auto={analyze}
+										/>
+									</div>
 								)}
 
 								{/* Content */}

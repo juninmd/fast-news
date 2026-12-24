@@ -1,5 +1,5 @@
 import { ShieldCheck } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface Credibility {
 	/** 1 = trustworthy, 10 = highly suspicious. */
@@ -41,6 +41,8 @@ export function CredibilityNote({
 		auto ? "loading" : "idle",
 	);
 
+	const box = useRef<HTMLDivElement>(null);
+
 	const analyze = useCallback(
 		(signal?: AbortSignal) => {
 			setStatus("loading");
@@ -79,14 +81,16 @@ export function CredibilityNote({
 
 	return (
 		<div
-			className="mb-4 flex items-start gap-2.5 rounded-xl border border-border-subtle bg-bg-tertiary/40 px-3.5 py-2.5 text-[13px] text-text-secondary"
+			ref={box}
+			tabIndex={-1}
+			className="mb-4 flex items-start gap-2.5 outline-none rounded-xl border border-border-subtle bg-bg-tertiary/40 px-3.5 py-2.5 text-[13px] text-text-secondary"
 			aria-live="polite"
 		>
 			<ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
 			{result ? (
 				<div>
 					<p className="font-semibold text-text-primary">
-						Credibilidade {11 - result.fakeNewsScore}/10
+						Credibilidade {Math.round(11 - result.fakeNewsScore)}/10
 						{flags.length > 0 && (
 							<span className="font-normal text-text-secondary">
 								{" "}
@@ -104,7 +108,11 @@ export function CredibilityNote({
 					{status === "failed" && "A análise de credibilidade não respondeu. "}
 					<button
 						type="button"
-						onClick={() => analyze()}
+						onClick={() => {
+							// The button leaves the page: keep the keyboard in the reader.
+							box.current?.focus();
+							analyze();
+						}}
 						className="font-semibold text-accent-primary hover:underline"
 					>
 						{status === "failed" ? "Tentar de novo" : "Analisar credibilidade"}

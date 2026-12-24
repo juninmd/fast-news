@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { readEntryLink } from "../mobile/entryLink";
 
 const inReader = () =>
@@ -11,6 +11,9 @@ const inReader = () =>
 export function useReaderEntry() {
 	const [articleId, setArticleId] = useState<string | null>(null);
 
+	// history.back() answers later: a second Escape before that would go back twice.
+	const closing = useRef(false);
+
 	const open = useCallback((id: string) => {
 		const url = `${window.location.pathname}?article=${encodeURIComponent(id)}`;
 		if (inReader()) window.history.replaceState(window.history.state, "", url);
@@ -19,15 +22,20 @@ export function useReaderEntry() {
 	}, []);
 
 	const close = useCallback(() => {
-		if (inReader()) window.history.back();
-		else setArticleId(null);
+		if (closing.current) return;
+		if (inReader()) {
+			closing.current = true;
+			window.history.back();
+		} else setArticleId(null);
 	}, []);
 
 	useEffect(() => {
-		const onPop = () =>
+		const onPop = () => {
+			closing.current = false;
 			setArticleId(
 				inReader() ? readEntryLink(window.location.search).articleId : null,
 			);
+		};
 		window.addEventListener("popstate", onPop);
 		return () => window.removeEventListener("popstate", onPop);
 	}, []);
