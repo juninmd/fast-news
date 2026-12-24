@@ -37,14 +37,9 @@ function Spark({ values, tone }: { values: number[]; tone: string }) {
 interface WordsViewProps {
 	onSearch: (term: string) => void;
 	onOpenArticle: (id: string, title?: string) => void;
-	articles: Array<{ id: string; title: string; source?: string }>;
 }
 
-export function WordsView({
-	onSearch,
-	onOpenArticle,
-	articles,
-}: WordsViewProps) {
+export function WordsView({ onSearch, onOpenArticle }: WordsViewProps) {
 	const [hours, setHours] = useState("24");
 	const { report, loading } = useTrends(Number(hours));
 	const [word, setWord] = useState<WheelWord | null>(null);
@@ -52,11 +47,7 @@ export function WordsView({
 	const themes = report?.themes.slice(0, 6) ?? [];
 	const t = word?.term;
 
-	const byId = new Map(articles.map((a) => [a.id, a]));
-	const related = (t?.articleIds ?? [])
-		.map((id) => byId.get(id))
-		.filter((a): a is NonNullable<typeof a> => !!a)
-		.slice(0, 4);
+	const related = t?.headlines ?? [];
 
 	return (
 		<div className="space-y-6">
