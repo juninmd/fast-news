@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { CoverImage } from "../components/NeoEditorial/CoverImage";
 import { useBookmarks } from "../hooks/useBookmarks";
+import { useReadAloud } from "../hooks/useReadAloud";
 import { useReadingHistory } from "../hooks/useReadingHistory";
 import { timeAgoShort } from "../utils/format";
-import { BackIcon, BookmarkIcon, ExternalIcon, ShareIcon } from "./Icons";
+import {
+	BackIcon,
+	BookmarkIcon,
+	ExternalIcon,
+	ListenIcon,
+	ShareIcon,
+	StopIcon,
+} from "./Icons";
 import { openExternal, shareLink } from "./native";
 import type { MobileArticle } from "./types";
 
@@ -57,6 +65,11 @@ export function ReaderScreen({
 	const [progress, setProgress] = useState(0);
 	const { toggle, isBookmarked } = useBookmarks();
 	const { markRead } = useReadingHistory();
+	const {
+		supported: canListen,
+		speaking,
+		toggle: toggleSpeech,
+	} = useReadAloud();
 
 	useEffect(() => {
 		const ac = new AbortController();
@@ -130,6 +143,24 @@ export function ReaderScreen({
 					<BackIcon />
 				</button>
 				<div className="flex">
+					{canListen && (
+						<button
+							type="button"
+							aria-label={speaking ? "Parar leitura" : "Ouvir matéria"}
+							aria-pressed={speaking}
+							disabled={!full && !seed.title}
+							onClick={() =>
+								toggleSpeech({
+									title,
+									summary: full?.summary ?? seed.excerpt,
+									content: full?.content,
+								})
+							}
+							className={`flex h-11 w-11 items-center justify-center disabled:opacity-40 ${speaking ? "text-accent-primary" : ""}`}
+						>
+							{speaking ? <StopIcon /> : <ListenIcon />}
+						</button>
+					)}
 					<button
 						type="button"
 						aria-label="Compartilhar"

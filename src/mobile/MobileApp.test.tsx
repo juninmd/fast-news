@@ -52,7 +52,10 @@ beforeEach(() => {
 		async (input) => new Response(JSON.stringify(route(String(input)))),
 	);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
+});
 
 // The app shell lives under the Sonido ToastProvider (see main.jsx).
 const renderApp = () =>
@@ -105,6 +108,47 @@ describe("MobileApp", () => {
 		expect(JSON.parse(localStorage.getItem("fn_bookmarks") ?? "[]")).toEqual([
 			"a1",
 		]);
+	});
+
+	it("reads a story aloud from the mobile reader", async () => {
+		const speak = vi.fn();
+		const cancel = vi.fn();
+		class Utterance {
+			text: string;
+			lang = "";
+			onend: (() => void) | null = null;
+			onerror: (() => void) | null = null;
+			constructor(text: string) {
+				this.text = text;
+			}
+		}
+		vi.stubGlobal("SpeechSynthesisUtterance", Utterance);
+		vi.stubGlobal("speechSynthesis", { speak, cancel });
+
+		renderApp();
+		await userEvent.click(
+			await screen.findByRole("button", { name: /Matéria de teste/ }),
+		);
+		const reader = await screen.findByRole("dialog");
+		await userEvent.click(
+			within(reader).getByRole("button", { name: "Ouvir matéria" }),
+		);
+
+		expect(speak).toHaveBeenCalledTimes(1);
+		const utterance = speak.mock.calls[0]?.[0] as Utterance;
+		expect(utterance.text).toContain("Matéria de teste sobre tecnologia");
+		expect(utterance.lang).toBe("pt-BR");
+		expect(
+			within(reader).getByRole("button", { name: "Parar leitura" }),
+		).toHaveAttribute("aria-pressed", "true");
+
+		await userEvent.click(
+			within(reader).getByRole("button", { name: "Parar leitura" }),
+		);
+		expect(cancel).toHaveBeenCalled();
+		expect(
+			within(reader).getByRole("button", { name: "Ouvir matéria" }),
+		).toBeInTheDocument();
 	});
 
 	it("searches for a trending term picked on Em alta", async () => {

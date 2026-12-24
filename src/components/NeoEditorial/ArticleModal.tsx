@@ -10,12 +10,15 @@ import {
 	ExternalLink,
 	Focus,
 	MessageSquare,
+	Square,
 	User,
+	Volume2,
 	X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBookmarks } from "../../hooks/useBookmarks";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
+import { useReadAloud } from "../../hooks/useReadAloud";
 import { useReadingHistory } from "../../hooks/useReadingHistory";
 import { useTextScale } from "../../hooks/useTextScale";
 import { readingMinutes, remainingLabel } from "../../lib/readingTime";
@@ -99,6 +102,12 @@ export function ArticleModal({
 	const { toggle, isBookmarked } = useBookmarks();
 	const { scale, increase, decrease, canDecrease, canIncrease } =
 		useTextScale();
+	const {
+		supported: canListen,
+		speaking,
+		toggle: toggleSpeech,
+		stop: stopSpeech,
+	} = useReadAloud();
 	const [copied, setCopied] = useState(false);
 	const saved = !!articleId && isBookmarked(articleId);
 	const totalMinutes = article
@@ -184,6 +193,14 @@ export function ArticleModal({
 		window.addEventListener("keydown", handler);
 		return () => window.removeEventListener("keydown", handler);
 	}, [articleId, onClose]);
+
+	// Switching articles or closing the reader stops the spoken text.
+	const spokenArticle = useRef(articleId);
+	useEffect(() => {
+		if (spokenArticle.current === articleId) return;
+		spokenArticle.current = articleId;
+		stopSpeech();
+	}, [articleId, stopSpeech]);
 
 	// Move focus into the dialog and give it back to the opener on close.
 	useEffect(() => {
@@ -299,6 +316,32 @@ export function ArticleModal({
 									<CheckCircle2 className="w-4 h-4 text-tone-ok" />
 								) : (
 									<Copy className="w-4 h-4" />
+								)}
+							</button>
+						)}
+						{canListen && article && (
+							<button
+								type="button"
+								onClick={() =>
+									toggleSpeech({
+										title: article.title,
+										summary: article.summary,
+										content: article.content,
+									})
+								}
+								aria-pressed={speaking}
+								aria-label={speaking ? "Parar leitura" : "Ouvir matéria"}
+								title={speaking ? "Parar leitura" : "Ouvir matéria"}
+								className={`p-1.5 rounded-lg transition-colors ${
+									speaking
+										? "bg-accent-primary/20 text-accent-primary"
+										: "hover:bg-bg-tertiary text-text-secondary"
+								}`}
+							>
+								{speaking ? (
+									<Square className="w-4 h-4 fill-current" />
+								) : (
+									<Volume2 className="w-4 h-4" />
 								)}
 							</button>
 						)}
