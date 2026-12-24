@@ -1,11 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useArticlesByIds } from "../hooks/useArticlesByIds";
 import { useBookmarks } from "../hooks/useBookmarks";
+import type { NewsArticle } from "../hooks/useNews";
 import { useReadingHistory } from "../hooks/useReadingHistory";
 import { timeAgoShort } from "../utils/format";
 import { RowSkeleton, StoryRow } from "./StoryRow";
-import { fromApi, type MobileArticle } from "./types";
+import type { MobileArticle } from "./types";
 
 type Section = "saved" | "read";
+
+const NONE_LOADED: NewsArticle[] = [];
+const ACTION =
+	"mt-3 h-11 rounded-full border border-border-subtle bg-bg-secondary px-5 text-sm font-medium";
 
 export function SavedScreen({
 	onOpen,
@@ -15,33 +21,8 @@ export function SavedScreen({
 	const [section, setSection] = useState<Section>("saved");
 	const { bookmarks } = useBookmarks();
 	const { history } = useReadingHistory();
-	const [saved, setSaved] = useState<MobileArticle[]>([]);
-	const [loading, setLoading] = useState(false);
-
-	useEffect(() => {
-		if (bookmarks.length === 0) {
-			setSaved([]);
-			return;
-		}
-		let cancelled = false;
-		setLoading(true);
-		Promise.all(
-			bookmarks.slice(0, 40).map((id) =>
-				fetch(`/api/news/${id}`)
-					.then((r) => (r.ok ? r.json() : null))
-					.catch(() => null),
-			),
-		)
-			.then((rows) => {
-				if (!cancelled) setSaved(rows.filter(Boolean).map(fromApi));
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [bookmarks]);
+	const { articles, loading, failed, missing, hasMore, retry, showMore } =
+		useArticlesByIds(bookmarks, NONE_LOADED, true);
 
 	return (
 		<div className="flex h-full flex-col">
@@ -80,13 +61,39 @@ export function SavedScreen({
 			<div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-2">
 				{section === "saved" && (
 					<>
-						{loading && saved.length === 0
-							? Array.from({ length: Math.min(bookmarks.length, 4) }).map(
-									(_, i) => <RowSkeleton key={i} />,
-								)
-							: saved.map((a) => (
-									<StoryRow key={a.id} article={a} onOpen={onOpen} />
-								))}
+						{articles.map((a) => (
+							<StoryRow key={a.id} article={a} onOpen={onOpen} />
+						))}
+						{loading &&
+							Array.from({
+								length: articles.length > 0 ? 1 : Math.min(bookmarks.length, 4),
+							}).map((_, i) => <RowSkeleton key={i} />)}
+						{failed > 0 && (
+							<div className="py-6 text-center text-sm" role="alert">
+								<p className="text-text-secondary">
+									{failed === 1
+										? "1 matéria não carregou."
+										: `${failed} matérias não carregaram.`}
+								</p>
+								<button type="button" className={ACTION} onClick={retry}>
+									Tentar de novo
+								</button>
+							</div>
+						)}
+						{missing > 0 && (
+							<p className="py-4 text-center text-sm text-text-secondary">
+								{missing === 1
+									? "1 matéria salva saiu do acervo."
+									: `${missing} matérias salvas saíram do acervo.`}
+							</p>
+						)}
+						{hasMore && !loading && (
+							<div className="pb-2 text-center">
+								<button type="button" className={ACTION} onClick={showMore}>
+									Mostrar mais
+								</button>
+							</div>
+						)}
 						{bookmarks.length === 0 && (
 							<p className="py-16 text-center text-sm text-text-secondary">
 								Nenhuma notícia salva. Toque no marcador dentro de uma matéria
