@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitepress";
+import { compareDesc, editionLabel, editionPager, isEdition } from "./editions";
 import { searchableMarkdown } from "./searchIndex";
 import { buildFeed, type FeedEntry, parseFrontmatter, socialHead } from "./seo";
 
@@ -11,50 +12,20 @@ const SITE_URL = (
 	process.env["SITE_URL"] ?? "https://juninmd.github.io"
 ).replace(/\/$/, "");
 const here = dirname(fileURLToPath(import.meta.url));
-const SLUG = /^(\d{4}-\d{2})-\d{2}-(manha|meiodia|tarde|noite|especial)\.md$/;
-const KIND_LABEL: Record<string, string> = {
-	manha: "Manhã",
-	meiodia: "Meio-dia",
-	tarde: "Tarde",
-	noite: "Noite",
-	especial: "Especial",
-};
-
-const KIND_ORDER: Record<string, number> = {
-	manha: 1,
-	meiodia: 2,
-	tarde: 3,
-	noite: 4,
-	especial: 5,
-};
-
-function compareFilesDesc(a: string, b: string): number {
-	const matchA = a.match(
-		/^(\d{4}-\d{2}-\d{2})-(manha|meiodia|tarde|noite|especial)/,
-	);
-	const matchB = b.match(
-		/^(\d{4}-\d{2}-\d{2})-(manha|meiodia|tarde|noite|especial)/,
-	);
-	if (!matchA || !matchB) return b.localeCompare(a);
-	if (matchB[1] !== matchA[1]) return matchB[1]!.localeCompare(matchA[1]!);
-	return (KIND_ORDER[matchB[2]!] ?? 0) - (KIND_ORDER[matchA[2]!] ?? 0);
-}
+/** Every published edition, newest first. */
+const editions = readdirSync(resolve(here, "../edicoes"))
+	.filter(isEdition)
+	.map((f) => f.replace(/\.md$/, ""))
+	.sort(compareDesc);
 
 /** Sidebar of every published edition, newest first, grouped by month. */
 function sidebar() {
 	const months = new Map<string, { text: string; link: string }[]>();
-	const files = readdirSync(resolve(here, "../edicoes"))
-		.filter((f) => SLUG.test(f))
-		.sort(compareFilesDesc);
-	for (const file of files) {
-		const [, month, kind] = file.match(SLUG)!;
-		const slug = file.replace(/\.md$/, "");
-		const items = months.get(month!) ?? [];
-		items.push({
-			text: `${slug.slice(8, 10)}/${slug.slice(5, 7)} · ${KIND_LABEL[kind!]}`,
-			link: `/edicoes/${slug}`,
-		});
-		months.set(month!, items);
+	for (const slug of editions) {
+		const month = slug.slice(0, 7);
+		const items = months.get(month) ?? [];
+		items.push({ text: editionLabel(slug), link: `/edicoes/${slug}` });
+		months.set(month, items);
 	}
 	return [...months].map(([text, items], i) => ({
 		text,
@@ -95,6 +66,13 @@ export default defineConfig({
 		["meta", { name: "apple-mobile-web-app-title", content: "O Fio" }],
 	],
 	lastUpdated: true,
+	transformPageData: (pageData) => {
+		const pager = editionPager(
+			pageData.relativePath.replace(/^edicoes\/|\.md$/g, ""),
+			editions,
+		);
+		if (pager) Object.assign(pageData.frontmatter, pager);
+	},
 	transformHead: ({ pageData, page, content }) =>
 		socialHead({
 			relativePath: page,
@@ -106,13 +84,12 @@ export default defineConfig({
 		}),
 	buildEnd: ({ outDir }) => {
 		const dir = resolve(here, "../edicoes");
-		const entries: FeedEntry[] = readdirSync(dir)
-			.filter((f) => SLUG.test(f))
-			.map((f) => {
-				const slug = f.replace(/\.md$/, "");
-				const fm = parseFrontmatter(readFileSync(resolve(dir, f), "utf8"));
-				return { slug, date: slug.slice(0, 10), ...fm };
-			});
+		const entries: FeedEntry[] = editions.map((slug) => {
+			const fm = parseFrontmatter(
+				readFileSync(resolve(dir, `${slug}.md`), "utf8"),
+			);
+			return { slug, date: slug.slice(0, 10), ...fm };
+		});
 		writeFileSync(
 			resolve(outDir, "feed.xml"),
 			buildFeed(entries, { siteUrl: SITE_URL, base: BASE }),
