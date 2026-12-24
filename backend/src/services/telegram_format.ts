@@ -1,3 +1,6 @@
+/** Shared by the interactive bot (/stories) and telegramBroadcast.ts (article cards). */
+export const FAST_NEWS_URL = "https://fast-news.antonio-code.duckdns.org";
+
 export const SEPARATOR = "──────────────────────";
 
 export const CATEGORY_EMOJI: Record<string, string> = {

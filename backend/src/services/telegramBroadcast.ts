@@ -3,10 +3,11 @@ import { query } from "../database/client.js";
 import { getArticleEmbedding } from "../database/vectorStore.js";
 import { clipWords } from "../editions/text.js";
 import { getStoryGraph, listActiveStories } from "./correlation.js";
-import { FAST_NEWS_URL, getBot, type TelegramArticle } from "./telegram.js";
+import { getBot, type TelegramArticle } from "./telegram.js";
 import {
 	CATEGORY_EMOJI,
 	escapeHtml,
+	FAST_NEWS_URL,
 	formatPublishedAt,
 	IMPACT_EMOJI,
 	SEPARATOR,

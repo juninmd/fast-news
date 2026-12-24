@@ -6,26 +6,13 @@ import {
 	getArticleEmbedding,
 	updateUserPreference,
 } from "../database/vectorStore.js";
-import { esc } from "../editions/escape.js";
-import { clipWords } from "../editions/text.js";
 import { getFastModel } from "./aiProvider.js";
-import { analyzeTopicWithRAG, getAllTrackedTopics } from "./analysis.js";
-import { listActiveStories } from "./correlation.js";
-import { getActiveOpportunities } from "./financial.js";
 import { fetchFullArticle } from "./fullArticle.js";
-import { generateGlobalPulse } from "./intelligence.js";
-import { searchSimilarArticles } from "./rag.js";
-import {
-	escapeHtml,
-	IMPACT_EMOJI,
-	SEPARATOR,
-	SIGNAL_EMOJI,
-} from "./telegram_format.js";
+import { escapeHtml, SEPARATOR } from "./telegram_format.js";
 import { generateArticleBlurb } from "./telegram_logic.js";
+import { articleLink, registerCommands } from "./telegramCommands.js";
 import { withFloodRetry } from "./telegramFlood.js";
 
-/** Shared by the interactive bot (/stories) and telegramBroadcast.ts (article cards). */
-export const FAST_NEWS_URL = "https://fast-news.antonio-code.duckdns.org";
 const FALLBACK_SUMMARY_MAX_LEN = 200;
 let bot: Telegraf | null = null;
 
@@ -41,28 +28,7 @@ export function getBot(): Telegraf {
 }
 
 function setupCommands(bot: Telegraf): void {
-	const mainKeyboard = {
-		keyboard: [
-			[{ text: "🌌 Neo-Pulse" }, { text: "📰 Top Notícias" }],
-			[{ text: "🔗 Histórias" }, { text: "📊 Tópicos" }],
-			[{ text: "💰 Financeiro" }, { text: "❓ Ajuda" }],
-		],
-		resize_keyboard: true,
-	};
-	bot.start((ctx: Context) =>
-		ctx.replyWithHTML(
-			`🌌 <b>NEO-EDITORIAL INTEL</b>\n${SEPARATOR}\nO futuro do jornalismo financeiro está aqui.\n\nExplore o pulso do mercado através dos botões abaixo.\n\n<i>Sempre à frente do mercado.</i>`,
-			{ reply_markup: mainKeyboard },
-		),
-	);
-	bot.hears("🌌 Neo-Pulse", (ctx) => (ctx as any).replyWithCommand("/pulse"));
-	bot.hears("📰 Top Notícias", (ctx) => (ctx as any).replyWithCommand("/news"));
-	bot.hears("🔗 Histórias", (ctx) => (ctx as any).replyWithCommand("/stories"));
-	bot.hears("📊 Tópicos", (ctx) => (ctx as any).replyWithCommand("/topics"));
-	bot.hears("💰 Financeiro", (ctx) =>
-		(ctx as any).replyWithCommand("/financial"),
-	);
-	bot.hears("❓ Ajuda", (ctx) => (ctx as any).replyWithCommand("/start"));
+	registerCommands(bot);
 	bot.action(/^fb:(like|dislike|block):([0-9a-f-]{36})$/i, async (ctx) => {
 		const match = (ctx.callbackQuery as { data?: string }).data?.match(
 			/^fb:(like|dislike|block):(.+)$/i,
@@ -157,93 +123,8 @@ function setupCommands(bot: Telegraf): void {
 				.trim()
 				.slice(0, FALLBACK_SUMMARY_MAX_LEN);
 		await ctx.replyWithHTML(
-			`📝 <b>Resumo</b>\n${SEPARATOR}\n<b>${escapeHtml(article.title)}</b>\n\n<i>${escapeHtml(text)}</i>\n\n<a href="${article.url}">Ler reportagem</a>`,
+			`📝 <b>Resumo</b>\n${SEPARATOR}\n<b>${escapeHtml(article.title)}</b>\n\n<i>${escapeHtml(text)}</i>\n\n${articleLink(article.url, "Ler reportagem")}`,
 			{ link_preview_options: { is_disabled: true } },
-		);
-	});
-	bot.command("pulse", async (ctx: Context) => {
-		await ctx.reply("🌌 Gerando Neo-Pulse Global...");
-		try {
-			const pulse = await generateGlobalPulse();
-			await ctx.reply(pulse, { parse_mode: "Markdown" });
-		} catch (err: any) {
-			await ctx.reply(`❌ Falha ao gerar Pulse: ${err.message}`);
-		}
-	});
-	bot.command("topics", async (ctx: Context) => {
-		const topics = await getAllTrackedTopics();
-		const list = topics.map((t) => `• <b>${t.name}</b>`).join("\n");
-		await ctx.replyWithHTML(
-			`📊 <b>TÓPICOS MONITORADOS</b>\n${SEPARATOR}\n${list}\n${SEPARATOR}`,
-		);
-	});
-	bot.command("financial", async (ctx: Context) => {
-		const opps = (await getActiveOpportunities()) as any[];
-		if (!opps.length)
-			return ctx.reply("📉 Nenhuma oportunidade ativa no momento.");
-		const text = opps
-			.slice(0, 6)
-			.map(
-				(o) =>
-					`${o.direction === "buy" ? "📈" : "📉"} <b>${o.asset}</b>\n${o.reasoning.slice(0, 120)}...`,
-			)
-			.join("\n\n");
-		await ctx.replyWithHTML(
-			`💰 <b>OPORTUNIDADES FINANCEIRAS</b>\n${SEPARATOR}\n${text}\n${SEPARATOR}`,
-		);
-	});
-	bot.command("news", async (ctx: Context) => {
-		const articles = await searchSimilarArticles("principais notícias", 1, 8);
-		const text = articles
-			.map(
-				(a, i) =>
-					`${i + 1}. <b>${esc(clipWords(a.title, 110))}</b>\n   📰 ${a.source} — <a href="${a.url}">ler</a>`,
-			)
-			.join("\n\n");
-		await ctx.replyWithHTML(
-			`📰 <b>TOP NOTÍCIAS</b>\n${SEPARATOR}\n${text || "Sem notícias recentes."}\n${SEPARATOR}`,
-			{ link_preview_options: { is_disabled: true } },
-		);
-	});
-	bot.command("analysis", async (ctx: Context) => {
-		const args = (ctx.message as any).text.split(" ").slice(1).join(" ").trim();
-		const topics = await getAllTrackedTopics();
-		const topic = args
-			? topics.find((t) => t.name.toLowerCase().includes(args.toLowerCase()))
-			: topics[0];
-		if (!topic) return ctx.reply("❌ Tópico não encontrado.");
-		await ctx.reply("⏳ Analisando...");
-		const analysis = await analyzeTopicWithRAG(topic);
-		await sendLongMessage(ctx, analysis);
-	});
-	bot.command("stories", async (ctx: Context) => {
-		const stories = await listActiveStories(8);
-		if (!stories.length) return ctx.reply("📭 Nenhuma história ativa.");
-		const text = stories
-			.map(
-				(s) =>
-					`${IMPACT_EMOJI[s.impactLevel] ?? "📊"}${s.financialSignal ? ` ${SIGNAL_EMOJI[s.financialSignal]}` : ""} <b>${escapeHtml(s.title)}</b>\n   ${s.articleCount} artigos · ${escapeHtml(s.category)}`,
-			)
-			.join("\n\n");
-		await ctx.replyWithHTML(
-			`🔗 <b>HISTÓRIAS EM ANDAMENTO</b>\n${SEPARATOR}\n${text}\n${SEPARATOR}\n<a href="${FAST_NEWS_URL}/?view=stories">Ver grafo completo</a>`,
-			{ link_preview_options: { is_disabled: true } },
-		);
-	});
-	bot.command("ask", async (ctx: Context) => {
-		const question = (ctx.message as any).text
-			.split(" ")
-			.slice(1)
-			.join(" ")
-			.trim();
-		if (!question) return ctx.reply("❓ Use: /ask [pergunta]");
-		const articles = await searchSimilarArticles(question, 7, 5);
-		const text = articles
-			.map((a) => `• [${clipWords(a.title, 110)}](${a.url}) — _${a.source}_`)
-			.join("\n");
-		await ctx.reply(
-			`🔍 *Resultados para:* _${question}_\n\n${text || "Nenhum resultado."}`,
-			{ parse_mode: "Markdown", link_preview_options: { is_disabled: true } },
 		);
 	});
 }
@@ -326,13 +207,6 @@ export async function fetchTelegramArticle(
 	};
 }
 
-async function sendLongMessage(ctx: Context, text: string): Promise<void> {
-	const chunks = text.match(/[\s\S]{1,4000}/g) ?? [];
-	for (const chunk of chunks)
-		await ctx
-			.reply(chunk, { parse_mode: "HTML" })
-			.catch(() => ctx.reply(chunk));
-}
 /**
  * Segredo do webhook derivado do token do bot: o Telegram o reenvia no header
  * X-Telegram-Bot-Api-Secret-Token, e só quem tem o token consegue forjá-lo.
