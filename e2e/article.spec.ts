@@ -47,4 +47,25 @@ test.describe("Article detail", () => {
 		const modal = page.getByText("Conteudo completo da noticia de teste.");
 		await expect(modal).toBeVisible();
 	});
+
+	test("lets the reader scale the article text", async ({ page }) => {
+		await gotoFeed(page);
+
+		const card = page.locator("article", { hasText: MOCK_ARTICLES[0].title });
+		await card.getByTitle("Abrir artigo").click();
+
+		const dialog = page.getByRole("dialog", {
+			name: MOCK_ARTICLES[0].title,
+		});
+		const content = dialog.locator("[data-reader-content]");
+		await expect(content).toHaveCSS("font-size", "14px");
+
+		await dialog
+			.getByRole("button", { name: "Aumentar tamanho do texto" })
+			.click();
+		await expect(content).toHaveCSS("font-size", "16.1px");
+		await expect(
+			dialog.getByRole("group", { name: "Tamanho do texto: 115%" }),
+		).toBeVisible();
+	});
 });

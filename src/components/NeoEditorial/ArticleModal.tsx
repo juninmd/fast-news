@@ -1,4 +1,6 @@
 import {
+	AArrowDown,
+	AArrowUp,
 	AlertTriangle,
 	Bookmark,
 	BookOpen,
@@ -15,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useBookmarks } from "../../hooks/useBookmarks";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { useReadingHistory } from "../../hooks/useReadingHistory";
+import { useTextScale } from "../../hooks/useTextScale";
 import { readingMinutes, remainingLabel } from "../../lib/readingTime";
 import { ArticleVideo } from "./ArticleVideo";
 import { CoverImage } from "./CoverImage";
@@ -94,6 +97,8 @@ export function ArticleModal({
 	const trapFocus = useFocusTrap(dialogRef);
 	const { markRead } = useReadingHistory();
 	const { toggle, isBookmarked } = useBookmarks();
+	const { scale, increase, decrease, canDecrease, canIncrease } =
+		useTextScale();
 	const [copied, setCopied] = useState(false);
 	const saved = !!articleId && isBookmarked(articleId);
 	const totalMinutes = article
@@ -102,6 +107,8 @@ export function ArticleModal({
 				text: article.content || article.summary,
 			})
 		: 0;
+	const baseRem = focusMode ? 1 : 0.875;
+	const contentFontSize = `${Number(((baseRem * scale) / 100).toFixed(6))}rem`;
 
 	useEffect(() => {
 		if (!copied) return;
@@ -228,6 +235,41 @@ export function ArticleModal({
 						)}
 					</div>
 					<div className="flex items-center gap-1">
+						<div
+							role="group"
+							aria-label={`Tamanho do texto: ${scale}%`}
+							className="flex items-center gap-0.5"
+						>
+							<button
+								type="button"
+								onClick={decrease}
+								disabled={!canDecrease}
+								aria-label="Diminuir tamanho do texto"
+								title="Diminuir texto"
+								className="p-1.5 rounded-lg transition-colors hover:bg-bg-tertiary text-text-secondary disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+							>
+								<AArrowDown className="w-4 h-4" />
+							</button>
+							<span
+								className="hidden md:inline w-9 text-center text-[11px] tabular-nums text-text-secondary"
+								aria-hidden
+							>
+								{scale}%
+							</span>
+							<button
+								type="button"
+								onClick={increase}
+								disabled={!canIncrease}
+								aria-label="Aumentar tamanho do texto"
+								title="Aumentar texto"
+								className="p-1.5 rounded-lg transition-colors hover:bg-bg-tertiary text-text-secondary disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+							>
+								<AArrowUp className="w-4 h-4" />
+							</button>
+							<span className="sr-only" aria-live="polite">
+								Texto em {scale}%
+							</span>
+						</div>
 						<button
 							type="button"
 							onClick={() => toggle(articleId)}
@@ -411,6 +453,8 @@ export function ArticleModal({
 
 								{/* Content */}
 								<div
+									data-reader-content
+									style={{ fontSize: contentFontSize }}
 									className={`text-text-secondary leading-relaxed whitespace-pre-line ${focusMode ? "text-base" : "text-sm"}`}
 								>
 									{article.content || article.summary}

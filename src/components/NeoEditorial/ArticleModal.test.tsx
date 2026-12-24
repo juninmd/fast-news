@@ -6,7 +6,8 @@ import {
 	waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetTextScale } from "../../hooks/useTextScale";
 import { ArticleModal } from "./ArticleModal";
 
 vi.mock("../../hooks/useReadingHistory", () => ({
@@ -25,6 +26,11 @@ const article = (id: string, title: string) => ({
 });
 
 const noop = vi.fn();
+
+beforeEach(() => {
+	localStorage.clear();
+	resetTextScale();
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -82,6 +88,43 @@ describe("ArticleModal", () => {
 		await waitFor(() =>
 			expect(dialog).toHaveTextContent("50% · ~2 min restantes"),
 		);
+	});
+
+	it("scales the article text, remembers it and stops at the limits", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (url: string) => ({
+				ok: true,
+				json: async () =>
+					url.endsWith("/related") ? { data: [] } : article("a", "Ajustável"),
+			})),
+		);
+		render(<ArticleModal articleId="a" onClose={noop} />);
+		const dialog = await screen.findByRole("dialog", { name: "Ajustável" });
+		const content = dialog.querySelector(
+			"[data-reader-content]",
+		) as HTMLElement;
+		const smaller = screen.getByRole("button", {
+			name: "Diminuir tamanho do texto",
+		});
+		const bigger = screen.getByRole("button", {
+			name: "Aumentar tamanho do texto",
+		});
+
+		expect(content.style.fontSize).toBe("0.875rem");
+		expect(smaller).toBeEnabled();
+
+		fireEvent.click(bigger);
+		expect(content.style.fontSize).toBe("1.00625rem");
+		expect(localStorage.getItem("fn_reader_text_scale")).toBe("115");
+
+		fireEvent.click(bigger);
+		fireEvent.click(bigger);
+		expect(content.style.fontSize).toBe("1.26875rem");
+		expect(bigger).toBeDisabled();
+
+		fireEvent.click(smaller);
+		expect(content.style.fontSize).toBe("1.1375rem");
 	});
 
 	it("keeps keyboard focus inside and never invents a date", async () => {
