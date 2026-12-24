@@ -18,7 +18,10 @@ it("finds stories and articles by the classified theme, like the feed does", asy
 	await getGlobalGraph("Política");
 	const themed = calls().filter(([, params]) => params.includes("Política"));
 	expect(themed).toHaveLength(2);
-	for (const [sql] of themed) expect(sql).toContain("theme_category = $");
+	for (const [sql, params] of themed)
+		expect(sql).toContain(
+			`theme_category = $${params.indexOf("Política") + 1}`,
+		);
 });
 
 it("does not filter when no editoria is asked", async () => {
