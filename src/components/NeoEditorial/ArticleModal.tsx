@@ -1,7 +1,10 @@
 import {
 	AlertTriangle,
+	Bookmark,
 	BookOpen,
+	CheckCircle2,
 	Clock,
+	Copy,
 	ExternalLink,
 	Focus,
 	MessageSquare,
@@ -9,9 +12,12 @@ import {
 	X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useBookmarks } from "../../hooks/useBookmarks";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { useReadingHistory } from "../../hooks/useReadingHistory";
 import { ArticleVideo } from "./ArticleVideo";
+import { CoverImage } from "./CoverImage";
+import { CredibilityNote } from "./CredibilityNote";
 import { type GalleryImage, ImageGallery } from "./ImageGallery";
 
 interface Article {
@@ -65,9 +71,15 @@ function formatDate(dateStr: string): string {
 interface ArticleModalProps {
 	articleId: string | null;
 	onClose: () => void;
+	/** Run the credibility analysis while the reader reads. */
+	analyze?: boolean;
 }
 
-export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
+export function ArticleModal({
+	articleId,
+	onClose,
+	analyze = false,
+}: ArticleModalProps) {
 	const [article, setArticle] = useState<Article | null>(null);
 	const [related, setRelated] = useState<RelatedArticle[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -78,6 +90,15 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 	const dialogRef = useRef<HTMLDivElement>(null);
 	const trapFocus = useFocusTrap(dialogRef);
 	const { markRead } = useReadingHistory();
+	const { toggle, isBookmarked } = useBookmarks();
+	const [copied, setCopied] = useState(false);
+	const saved = !!articleId && isBookmarked(articleId);
+
+	useEffect(() => {
+		if (!copied) return;
+		const t = setTimeout(() => setCopied(false), 2000);
+		return () => clearTimeout(t);
+	}, [copied]);
 
 	useEffect(() => {
 		if (!articleId) {
@@ -199,6 +220,38 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 					<div className="flex items-center gap-1">
 						<button
 							type="button"
+							onClick={() => toggle(articleId)}
+							aria-pressed={saved}
+							aria-label={saved ? "Remover dos salvos" : "Salvar"}
+							title={saved ? "Remover dos salvos" : "Salvar"}
+							className={`p-1.5 rounded-lg transition-colors hover:bg-bg-tertiary ${saved ? "text-accent-primary" : "text-text-secondary"}`}
+						>
+							<Bookmark className={`w-4 h-4 ${saved ? "fill-current" : ""}`} />
+						</button>
+						{article && (
+							<button
+								type="button"
+								onClick={() => {
+									navigator.clipboard
+										?.writeText(article.url)
+										.then(() => setCopied(true))
+										.catch(() => {
+											// clipboard refused: the link is still in the footer
+										});
+								}}
+								aria-label={copied ? "Link copiado" : "Copiar link"}
+								title={copied ? "Link copiado" : "Copiar link"}
+								className="p-1.5 rounded-lg hover:bg-bg-tertiary text-text-secondary transition-colors"
+							>
+								{copied ? (
+									<CheckCircle2 className="w-4 h-4 text-tone-ok" />
+								) : (
+									<Copy className="w-4 h-4" />
+								)}
+							</button>
+						)}
+						<button
+							type="button"
 							onClick={() => setFocusMode((f) => !f)}
 							aria-pressed={focusMode}
 							aria-label="Modo foco"
@@ -257,14 +310,15 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 							) : (
 								article.image_url &&
 								!focusMode && (
-									<div className="h-52 overflow-hidden flex-shrink-0">
-										<img
-											src={article.image_url}
-											alt=""
-											loading="lazy"
-											className="w-full h-full object-cover"
-										/>
-									</div>
+									<CoverImage
+										key={article.id}
+										src={article.image_url}
+										source={article.source}
+										category={article.category}
+										eager
+										framed={false}
+										className="h-52 w-full flex-shrink-0"
+									/>
 								)
 							)}
 
@@ -337,6 +391,14 @@ export function ArticleModal({ articleId, onClose }: ArticleModalProps) {
 											</li>
 										))}
 									</ul>
+								)}
+
+								{!focusMode && (
+									<CredibilityNote
+										key={article.id}
+										articleId={article.id}
+										auto={analyze}
+									/>
 								)}
 
 								{/* Content */}
