@@ -198,6 +198,7 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 				image_url: string | null;
 				video_url: string | null;
 				author: string | null;
+				word_count: number | null;
 				cover_image: string | null;
 				sentiment: string;
 				importance_score: number;
@@ -209,7 +210,7 @@ newsRouter.get("/", async (req: Request, res: Response) => {
 			}>(
 				`WITH page AS (
          SELECT na.id, na.title, na.summary, LEFT(na.content, 800) AS content, na.url,
-                na.source, COALESCE(na.outlet, na.source) AS outlet, na.category, na.theme_category, na.published_at, na.image_url, na.video_url, na.author,
+                na.source, COALESCE(na.outlet, na.source) AS outlet, na.category, na.theme_category, na.published_at, na.image_url, na.video_url, na.author, na.word_count,
                 na.sentiment, na.importance_score, na.published_at::text AS cursor_ts
          FROM news_articles na ${where}
          ORDER BY na.published_at DESC NULLS LAST, na.id DESC

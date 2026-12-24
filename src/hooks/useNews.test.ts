@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useNews } from "./useNews";
+import { toNewsArticle, useNews } from "./useNews";
 
 const article = (id: string) => ({
 	id,
@@ -18,6 +18,21 @@ function respond(data: unknown) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("useNews", () => {
+	it("maps the source word count and ignores invalid values", () => {
+		expect(
+			toNewsArticle({
+				...article("a"),
+				word_count: 650,
+			}).wordCount,
+		).toBe(650);
+		expect(
+			toNewsArticle({
+				...article("a"),
+				word_count: null,
+			}).wordCount,
+		).toBeUndefined();
+	});
+
 	it("does not repeat articles that shifted onto the next page", async () => {
 		const fetchMock = vi
 			.fn()

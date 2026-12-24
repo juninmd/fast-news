@@ -1,5 +1,6 @@
 import {
 	Bookmark,
+	BookOpen,
 	CheckCircle2,
 	Clock,
 	Copy,
@@ -15,6 +16,7 @@ import { useBookmarks } from "../../hooks/useBookmarks";
 import type { CoverageLink } from "../../hooks/useNews";
 import { useReaderControls } from "../../hooks/useReaderControls";
 import { useReadingHistory } from "../../hooks/useReadingHistory";
+import { readingMinutes } from "../../lib/readingTime";
 import { sendArticleToTelegram } from "../../services/telegramService";
 import { CardReaderMenu } from "./CardReaderMenu";
 import { CoverImage } from "./CoverImage";
@@ -33,6 +35,8 @@ interface NewsCardProps {
 	imageUrl?: string;
 	/** Video of the article (YouTube/Vimeo/file); the cover gets a play badge. */
 	videoUrl?: string;
+	/** Source word count, used for the estimated reading time. */
+	wordCount?: number;
 	sourceCount?: number;
 	alsoIn?: CoverageLink[];
 	variant?: "compact" | "standard" | "featured";
@@ -82,6 +86,7 @@ function NewsCardView({
 	publishedAt,
 	imageUrl,
 	videoUrl,
+	wordCount,
 	sourceCount = 1,
 	alsoIn = [],
 	variant = "standard",
@@ -96,6 +101,10 @@ function NewsCardView({
 	const bookmarked = isBookmarked(id);
 	const later = isReadLater(id);
 	const read = wasRead(id);
+	const minutes = readingMinutes({
+		wordCount,
+		text: `${title} ${excerpt ?? ""}`,
+	});
 
 	const [reaction, setReaction] = useState<"like" | "dislike" | null>(() => {
 		return getReactions()[id] || null;
@@ -233,6 +242,14 @@ function NewsCardView({
 					sourceCount={sourceCount}
 					others={alsoIn}
 				/>
+
+				<p
+					className="flex items-center gap-1.5 text-xs text-text-secondary tabular-nums"
+					title="Tempo estimado de leitura"
+				>
+					<BookOpen className="h-3 w-3 shrink-0" aria-hidden />
+					{minutes} min de leitura
+				</p>
 
 				<div className="pulso-card-actions mt-auto">
 					<button

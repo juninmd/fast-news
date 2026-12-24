@@ -11,6 +11,8 @@ export interface NewsArticle {
 	publishedAt: Date;
 	imageUrl?: string;
 	videoUrl?: string;
+	/** Source word count, used for the estimated reading time. */
+	wordCount?: number;
 	/** Distinct outlets reporting the same story (1 = only this one). */
 	sourceCount: number;
 	/** Other outlets on the same story, newest first. */
@@ -40,6 +42,7 @@ type ApiArticle = {
 	image_url?: string | null;
 	imageUrl?: string | null;
 	video_url?: string | null;
+	word_count?: number | null;
 	source_count?: number;
 	also_in?: CoverageLink[];
 };
@@ -187,6 +190,10 @@ export function toNewsArticle(article: ApiArticle): NewsArticle {
 		),
 		imageUrl: article.image_url ?? article.imageUrl ?? undefined,
 		videoUrl: article.video_url ?? undefined,
+		wordCount:
+			typeof article.word_count === "number" && article.word_count > 0
+				? article.word_count
+				: undefined,
 		sourceCount: article.source_count ?? 1,
 		alsoIn: article.also_in ?? [],
 	};
