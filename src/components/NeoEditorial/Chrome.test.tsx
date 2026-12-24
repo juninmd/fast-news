@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { CATEGORIES, CategoryTabs } from "./CategoryTabs";
+import { CATEGORIES } from "../../lib/categories";
+import { CategoryTabs } from "./CategoryTabs";
 import { EmptyState } from "./EmptyState";
 
 describe("CategoryTabs", () => {
@@ -18,7 +19,7 @@ describe("CategoryTabs", () => {
 			"aria-selected",
 			"true",
 		);
-		await userEvent.click(screen.getByRole("tab", { name: "Gaming" }));
+		await userEvent.click(screen.getByRole("tab", { name: "Games" }));
 		expect(onCategoryChange).toHaveBeenCalledWith("Gaming");
 	});
 });

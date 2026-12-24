@@ -46,7 +46,7 @@ it("clearing the filters also clears company and category", async () => {
 	await userEvent.selectOptions(company, "Google");
 	await userEvent.selectOptions(drawer().getByLabelText("Categoria"), "IA");
 	await waitFor(() => expect(lastFeed().get("company")).toBe("Google"));
-	expect(lastFeed().get("category")).toBe("IA");
+	expect(lastFeed().get("category")).toBe("AI Frontier");
 
 	await userEvent.click(drawer().getByRole("button", { name: "Limpar" }));
 	expect(company).toHaveValue("");
@@ -59,8 +59,8 @@ it("the category tabs keep working after the drawer's category was used", async 
 	await userEvent.selectOptions(category, "Mundo");
 	await userEvent.selectOptions(category, "");
 	await userEvent.click(screen.getByRole("tab", { name: "IA" }));
-	await waitFor(() => expect(lastFeed().get("category")).toBe("IA"));
-	expect(category).toHaveValue("IA");
+	await waitFor(() => expect(lastFeed().get("category")).toBe("AI Frontier"));
+	expect(category).toHaveValue("AI Frontier");
 });
 
 it("a monitored topic runs a search", async () => {

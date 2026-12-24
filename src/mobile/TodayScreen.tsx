@@ -4,6 +4,7 @@ import { useNews } from "../hooks/useNews";
 import { useReadingHistory } from "../hooks/useReadingHistory";
 import { useSentinel } from "../hooks/useSentinel";
 import { useTopNews } from "../hooks/useTopNews";
+import { CATEGORIES } from "../lib/categories";
 import { timeAgoShort } from "../utils/format";
 import {
 	activeFilterCount,
@@ -15,21 +16,6 @@ import {
 import { FilterIcon, SearchIcon, SunIcon } from "./Icons";
 import { Meta, ReadBadge, RowSkeleton, StoryRow } from "./StoryRow";
 import { fromTop, type MobileArticle } from "./types";
-
-export const CATEGORIES = [
-	"Todas",
-	"Brasil",
-	"Mundo",
-	"Tecnologia",
-	"Negócios",
-	"IA",
-	"Ciência",
-	"Cripto",
-	"Segurança",
-	"Big Techs",
-	"Dev Tools",
-	"Gaming",
-];
 
 function SourceDots({ names }: { names: string[] }) {
 	return (
@@ -187,22 +173,22 @@ export function TodayScreen({
 					aria-label="Categorias"
 					className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 scrollbar-hide"
 				>
-					{CATEGORIES.map((c) => {
-						const on = c === category;
+					{CATEGORIES.map(({ key, label }) => {
+						const on = key === category;
 						return (
 							<button
-								key={c}
+								key={key}
 								type="button"
 								role="tab"
 								aria-selected={on}
-								onClick={() => setCategory(c)}
+								onClick={() => setCategory(key)}
 								className={`h-11 shrink-0 rounded-full border px-4 text-sm font-medium ${
 									on
 										? "border-text-primary bg-text-primary text-bg-primary"
 										: "border-border-subtle text-text-primary"
 								}`}
 							>
-								{c}
+								{label}
 							</button>
 						);
 					})}

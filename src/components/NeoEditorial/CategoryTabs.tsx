@@ -1,19 +1,6 @@
 import { Tabs } from "@juninmd/sonido";
-
-export const CATEGORIES = [
-	"Todas",
-	"Big Techs",
-	"AI Frontier",
-	"Dev Tools",
-	"Gaming",
-	"Tecnologia",
-	"IA",
-	"Brasil",
-	"Mundo",
-	"Negócios",
-	"Cripto",
-	"Ciência",
-];
+import { useEffect, useRef } from "react";
+import { CATEGORIES } from "../../lib/categories";
 
 interface CategoryTabsProps {
 	activeCategory: string;
@@ -25,17 +12,27 @@ export function CategoryTabs({
 	activeCategory,
 	onCategoryChange,
 }: CategoryTabsProps) {
+	const box = useRef<HTMLDivElement>(null);
+
+	// The row scrolls sideways: centering the chosen tab uncovers the next ones,
+	// so a mouse without horizontal wheel reaches all of them.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the selection moves
+	useEffect(() => {
+		box.current
+			?.querySelector('[role="tab"][aria-selected="true"]')
+			?.scrollIntoView?.({ inline: "center", block: "nearest" });
+	}, [activeCategory]);
+
 	return (
-		<Tabs
-			label="Categorias"
-			variant="underline"
-			value={activeCategory}
-			onChange={onCategoryChange}
-			items={CATEGORIES.map((category) => ({
-				key: category,
-				label: category,
-			}))}
-			className="pulso-cats-sonido"
-		/>
+		<div ref={box}>
+			<Tabs
+				label="Categorias"
+				variant="underline"
+				value={activeCategory}
+				onChange={onCategoryChange}
+				items={CATEGORIES}
+				className="pulso-cats-sonido"
+			/>
+		</div>
 	);
 }

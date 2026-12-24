@@ -109,7 +109,10 @@ export async function listActiveStories(
 	let categoryClause = "";
 	if (category) {
 		params.push(category);
-		categoryClause = `AND category = $${params.length}`;
+		// A story belongs to an editoria when any of its articles does.
+		categoryClause = `AND (category = $${params.length} OR EXISTS (
+         SELECT 1 FROM story_articles sa JOIN news_articles na ON na.id = sa.article_id
+          WHERE sa.story_id = news_stories.id AND na.theme_category = $${params.length}))`;
 	}
 
 	const res = await query<StoryNode>(
@@ -144,7 +147,8 @@ export async function getGlobalGraph(
 	let categoryClause = "";
 	if (category) {
 		params.push(category);
-		categoryClause = `AND category = $${params.length}`;
+		// Same rule as the feed: the source's category or the classified theme.
+		categoryClause = `AND (category = $${params.length} OR theme_category = $${params.length})`;
 	}
 
 	const nodes = await query<ArticleNode>(

@@ -6,6 +6,7 @@ import {
 	TrendingUp,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ALL_CATEGORIES, CATEGORIES } from "../../lib/categories";
 
 const COMPANIES = [
 	"Todas",
@@ -21,21 +22,6 @@ const COMPANIES = [
 	"xAI",
 	"Mistral",
 	"HuggingFace",
-];
-
-const CATEGORIES = [
-	"Todas",
-	"Big Techs",
-	"AI Frontier",
-	"Dev Tools",
-	"Gaming",
-	"Tecnologia",
-	"IA",
-	"Brasil",
-	"Mundo",
-	"Negócios",
-	"Cripto",
-	"Ciência",
 ];
 
 interface SidebarProps {
@@ -227,9 +213,9 @@ export function Sidebar({ filters, onFilterChange, onTopic }: SidebarProps) {
 							className="w-full border border-border-subtle bg-bg-secondary px-3 py-2 text-sm text-text-primary outline-none focus-visible:border-accent-primary"
 						>
 							<option value="">Todas as categorias</option>
-							{CATEGORIES.filter((c) => c !== "Todas").map((c) => (
-								<option key={c} value={c}>
-									{c}
+							{CATEGORIES.filter((c) => c.key !== ALL_CATEGORIES).map((c) => (
+								<option key={c.key} value={c.key}>
+									{c.label}
 								</option>
 							))}
 						</select>

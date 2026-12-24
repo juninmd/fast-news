@@ -25,7 +25,7 @@ describe("CategoryTabs (Sonido Tabs)", () => {
 		fireEvent.keyDown(screen.getByRole("tablist", { name: "Categorias" }), {
 			key: "ArrowRight",
 		});
-		expect(onCategoryChange).toHaveBeenCalledWith("IA");
+		expect(onCategoryChange).toHaveBeenCalledWith("AI Frontier");
 	});
 });
 
