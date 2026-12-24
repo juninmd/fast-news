@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { beatText, isEditorNote } from "./beatText.js";
+import {
+	beatText,
+	isEditorNote,
+	isServicePage,
+	readableBeat,
+	readableStoryTitle,
+} from "./beatText.js";
 import { clipSentence } from "./text.js";
 
 describe("isEditorNote", () => {
@@ -99,6 +105,85 @@ describe("clipSentence abbreviations", () => {
 		const text = `${"O governo anunciou o pacote de medidas econômicas nesta quarta-feira em Brasília. "}Os detalhes serão divulgados na próxima semana pelo ministério.`;
 		expect(clipSentence(text, 100)).toBe(
 			"O governo anunciou o pacote de medidas econômicas nesta quarta-feira em Brasília.",
+		);
+	});
+});
+
+// Every string below was published in O Fio between October and December 2026.
+describe("lines O Fio published by mistake", () => {
+	it.each([
+		"A notícia evoluiu de um evento sem feridos para uma confirmação oficial da prefeita, com a prefeitura comunicando o caso às autoridades.",
+		"A notícia atual contradiz a anterior, que não previa a morte de Clint Eastwood.",
+		"Esta é a primeira notícia da história, portanto não há mudanças anteriores registradas.",
+		"Este é o primeiro desdobramento da história, trazendo detalhes sobre a votação.",
+		"Mudança de localidade (de Jardinópolis para Colômbia) e inclusão de dados detalhados de temperatura.",
+		"A narrativa mudou completamente do contexto da Copa Intercontinental para o futebol inglês.",
+		"decision taken, record heat wave",
+		"Shift from general Franca forecast to specific Cajuru forecast with added detail",
+		"The previous headline was generic ('Meta Glasses Banned in the Netherlands').",
+		"prohibitionOfSaleBanOrForcedClosureAndCivilOrCriminalPenaltiesAndLiability",
+		"new_cabinet_announcement",
+		"nada",
+		"N/A",
+		"새로운 장(Ch.08) 출시 및 시리즈 확장 (Volume 09 Unsupervised Learning 추가).",
+	])("falls back to the headline: %s", (text) => {
+		expect(readableBeat(text)).toBeNull();
+		expect(beatText(text, "Manchete da fonte")).toBe("Manchete da fonte");
+	});
+
+	it.each([
+		"São 10 novos ministros anunciados, elevando o total para 18 no quarto mandato do presidente Lula.",
+		"Carf derruba cobrança de Cide contra Apple",
+		"O The New York Times foi condenado a pagar US$ 2 milhões.",
+		"O artigo 5º da reforma foi retirado do texto.",
+		"O número de óbitos por mpox no Brasil aumentou de 5 para 6, com a confirmação da morte em Goiás.",
+		"A UE e a OpenAI fecharam acordo sobre o ChatGPT.",
+	])("keeps the news: %s", (text) => {
+		expect(readableBeat(text)).toBe(text);
+	});
+
+	it.each([
+		"Análise do Novo Artigo no Contexto da História Evolutiva",
+		"Análise do Artivo",
+		"Análise de Contexto da Notícia",
+		"História Atual: Análise do Artigo no Contexto da Notícia em Evolução",
+		"So sánh Gemini Helium và Claude Sonnet 5.5 cho lập trình agent",
+		"HISTÓRIA ATUAL:",
+	])("rejects the story title: %s", (title) => {
+		expect(readableStoryTitle(title)).toBeNull();
+	});
+
+	it("removes the prompt label the model copied, however many times", () => {
+		expect(
+			readableStoryTitle(
+				"HISTÓRIA ATUAL: HISTÓRIA ATUAL: Dino suspende a diplomação de Deltan",
+			),
+		).toBe("Dino suspende a diplomação de Deltan");
+	});
+
+	it.each([
+		"Análise do pedido de intervenção judicial no Corinthians",
+		"Dia da Consciência Negra: conheça a história da data",
+		"Hollywood dá adeus a Clint Eastwood",
+	])("keeps the story title: %s", (title) => {
+		expect(readableStoryTitle(title)).toBe(title);
+	});
+
+	it("tells republished service pages from news", () => {
+		expect(
+			isServicePage("Previsão do tempo hoje para Buritizal (SP): sol"),
+		).toBe(true);
+		expect(
+			isServicePage("NYT Connections hints today: Meanings for each word"),
+		).toBe(true);
+		expect(isServicePage("Hurdle hints and answers for December 22")).toBe(
+			true,
+		);
+		expect(
+			isServicePage("Previsão do tempo: 16 estados em alerta vermelho"),
+		).toBe(false);
+		expect(isServicePage("Bluetooth connections fail after update")).toBe(
+			false,
 		);
 	});
 });

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { config } from "../config/env.js";
 import { query } from "../database/client.js";
 import { searchVectors } from "../database/vectorStore.js";
+import { readableBeat, readableStoryTitle } from "../editions/beatText.js";
 import { getFastModel } from "./aiProvider.js";
 import { pickStoryMatch, type StoryCandidate } from "./storyMatch.js";
 
@@ -17,7 +18,7 @@ const StorySchema = z.object({
 	title: z
 		.string()
 		.describe(
-			"Título conciso da história em português do Brasil (max 80 chars)",
+			"Manchete da história em português do Brasil (max 80 chars): o fato, com sujeito e verbo. Nunca 'Análise do artigo' nem os rótulos do pedido.",
 		),
 	summary: z.string().describe("Resumo em 2-3 frases do que aconteceu"),
 	impactLevel: z.enum(["low", "medium", "high", "critical"]),
@@ -36,7 +37,7 @@ const StorySchema = z.object({
 	whatChanged: z
 		.string()
 		.describe(
-			"O fato novo desta notícia em UMA frase de até 180 caracteres, em português do Brasil, escrita como notícia (sujeito + verbo + dado). Nunca fale do artigo ou do estado anterior, nem use símbolos no início.",
+			"O fato novo desta notícia em UMA frase de até 180 caracteres, em português do Brasil, escrita como notícia (sujeito + verbo + dado). Nunca fale do artigo, da notícia ou do estado anterior, nem use símbolos no início.",
 		),
 });
 
@@ -286,7 +287,11 @@ Conteúdo: ${(article.content ?? "").slice(0, 1500)}`;
          financial_signal = $5, affected_assets = $6, last_updated_at = NOW()
        WHERE id = $7`,
 			[
-				object.title,
+				// A title about the analysis would replace the real headline for good:
+				// every later update is written from the stored one.
+				readableStoryTitle(object.title) ??
+					prev.rows[0]?.title ??
+					article.title,
 				object.summary,
 				object.impactLevel,
 				object.worldImpact,
@@ -309,7 +314,7 @@ Conteúdo: ${(article.content ?? "").slice(0, 1500)}`;
 				newArticleId,
 				object.eventType,
 				article.title,
-				object.whatChanged,
+				readableBeat(object.whatChanged),
 				artPublished.rows[0]?.published_at ?? new Date().toISOString(),
 			],
 		);

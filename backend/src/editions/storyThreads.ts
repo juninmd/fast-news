@@ -1,6 +1,6 @@
 import { query } from "../database/client.js";
 import { titleSimilarity } from "../services/textSimilarity.js";
-import { beatText } from "./beatText.js";
+import { beatText, isServicePage, readableStoryTitle } from "./beatText.js";
 import type {
 	Headline,
 	Thread,
@@ -44,10 +44,27 @@ const MAX_THREADS = 3;
 const SAME_FACT = 0.5;
 
 /**
+ * A thread is a story that moved during the period. Copies collected in the
+ * same minute (a series published at once, one page per city) did not move.
+ */
+function movedOverTime(
+	events: ThreadEvent[],
+	headlines: Map<number, Headline>,
+): boolean {
+	const minutes = new Set(
+		events.map((e) =>
+			Math.floor(+(headlines.get(e.fonte)?.createdAt ?? 0) / 60_000),
+		),
+	);
+	return minutes.size >= 2;
+}
+
+/**
  * Groups stored story_timeline rows into threads of the edition's headlines:
  * one event per headline, oldest first, ranked by size and turning points.
  * Rows whose article is not in the edition are skipped, so every event can
- * be linked to a source.
+ * be linked to a source. A story without a usable title takes the one of its
+ * first headline.
  */
 export function buildStoryThreads(
 	rows: TimelineRow[],
@@ -67,10 +84,10 @@ export function buildStoryThreads(
 		(a, b) => +new Date(a.occurred_at) - +new Date(b.occurred_at),
 	)) {
 		const h = byArticle.get(row.article_id);
-		if (!h || seen.has(h.id)) continue;
+		if (!h || seen.has(h.id) || isServicePage(h.title)) continue;
 		seen.add(h.id);
 		const story = stories.get(row.story_id) ?? {
-			title: row.story_title,
+			title: readableStoryTitle(row.story_title) ?? h.title,
 			coverage: row.article_count,
 			events: [],
 			headlines: [],
@@ -85,6 +102,7 @@ export function buildStoryThreads(
 		});
 		stories.set(row.story_id, story);
 	}
+	const byId = new Map([...byArticle.values()].map((h) => [h.id, h]));
 	const turning = (t: Thread) =>
 		t.eventos.reduce((n, e) => n + WEIGHT[e.tipo ?? "development"], 0);
 	return (
@@ -93,7 +111,7 @@ export function buildStoryThreads(
 				thread: { tema: s.title, eventos: s.events, storyId },
 				coverage: s.coverage,
 			}))
-			.filter((t) => t.thread.eventos.length >= 2)
+			.filter((t) => movedOverTime(t.thread.eventos, byId))
 			// Wide coverage means a story that matters; turning points break ties.
 			.sort(
 				(a, b) =>
