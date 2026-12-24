@@ -3,8 +3,10 @@ import { tokenizeWithForms } from "./textSimilarity.js";
 export interface TrendArticle {
 	id: string;
 	title: string;
-	/** The outlet, not the feed: one paper's section feeds are one voice. */
+	/** Name shown to the reader. */
 	source: string;
+	/** Key of the outlet: one paper's section feeds are one voice. */
+	outlet?: string;
 	theme: string;
 	publishedAt: Date;
 }
@@ -107,8 +109,9 @@ function pickHeadlines(articles: TrendArticle[]): TrendHeadline[] {
 		const title = a.title.toLowerCase();
 		if (titles.has(title)) continue;
 		titles.add(title);
-		(outlets.has(a.source) ? rest : first).push(a);
-		outlets.add(a.source);
+		const outlet = a.outlet ?? a.source;
+		(outlets.has(outlet) ? rest : first).push(a);
+		outlets.add(outlet);
 	}
 	return [...first, ...rest]
 		.slice(0, MAX_HEADLINES)
@@ -179,7 +182,7 @@ export function computeTrends(
 			}
 			entry.ids.push(a.id);
 			entry.articles.push(a);
-			entry.sources.add(a.source);
+			entry.sources.add(a.outlet ?? a.source);
 			entry.hourly[slot] = (entry.hourly[slot] ?? 0) + 1;
 		}
 	}

@@ -12,10 +12,11 @@ export async function getTrends(windowHours = 24): Promise<TrendReport> {
 		id: string;
 		title: string;
 		source: string;
+		outlet: string;
 		theme: string;
 		published_at: string;
 	}>(
-		`SELECT id, title, COALESCE(outlet, source) AS source, COALESCE(theme_category, category) AS theme, published_at
+		`SELECT id, title, source, COALESCE(outlet, source) AS outlet, COALESCE(theme_category, category) AS theme, published_at
 		 FROM news_articles
 		 WHERE published_at > NOW() - make_interval(hours => $1)
 		   AND published_at <= NOW()
@@ -28,6 +29,7 @@ export async function getTrends(windowHours = 24): Promise<TrendReport> {
 			id: r.id,
 			title: r.title,
 			source: r.source,
+			outlet: r.outlet,
 			theme: r.theme,
 			publishedAt: new Date(r.published_at),
 		})),
