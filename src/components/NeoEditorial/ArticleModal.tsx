@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useBookmarks } from "../../hooks/useBookmarks";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { useReadingHistory } from "../../hooks/useReadingHistory";
+import { readingMinutes, remainingLabel } from "../../lib/readingTime";
 import { ArticleVideo } from "./ArticleVideo";
 import { CoverImage } from "./CoverImage";
 import { CredibilityNote } from "./CredibilityNote";
@@ -95,6 +96,12 @@ export function ArticleModal({
 	const { toggle, isBookmarked } = useBookmarks();
 	const [copied, setCopied] = useState(false);
 	const saved = !!articleId && isBookmarked(articleId);
+	const totalMinutes = article
+		? readingMinutes({
+				wordCount: article.word_count,
+				text: article.content || article.summary,
+			})
+		: 0;
 
 	useEffect(() => {
 		if (!copied) return;
@@ -214,8 +221,9 @@ export function ArticleModal({
 							{loading ? "Carregando..." : (article?.category ?? "")}
 						</span>
 						{!loading && article && (
-							<span className="text-xs text-text-secondary font-numbers">
-								{progress > 0 && `${progress}%`}
+							<span className="text-xs text-text-secondary font-numbers tabular-nums">
+								{progress > 0 && `${progress}% · `}
+								{remainingLabel(totalMinutes, progress)}
 							</span>
 						)}
 					</div>
@@ -357,17 +365,11 @@ export function ArticleModal({
 											{formatDate(article.published_at)}
 										</span>
 									)}
-									<span className="flex items-center gap-1 text-text-secondary">
-										<BookOpen className="w-3 h-3" />~
-										{Math.max(
-											1,
-											Math.ceil(
-												(article.word_count ??
-													(article.content || article.summary).split(" ")
-														.length) / 200,
-											),
-										)}{" "}
-										min
+									<span
+										className="flex items-center gap-1 text-text-secondary"
+										title="Tempo estimado de leitura"
+									>
+										<BookOpen className="w-3 h-3" />~{totalMinutes} min
 									</span>
 									{article.comments_url && (
 										<a

@@ -104,6 +104,30 @@ describe("filtros do feed chegam ao banco", () => {
 	);
 });
 
+describe("tempo de leitura", () => {
+	it("devolve word_count do banco no feed", async () => {
+		query.mockResolvedValue({
+			rows: [
+				{
+					id: "123e4567-e89b-12d3-a456-426614174000",
+					title: "t",
+					published_at: "2026-12-01T09:00:00.123Z",
+					cursor_ts: "2026-12-01 09:00:00.123456+00",
+					members: null,
+					cover_image: null,
+					content: null,
+					summary: null,
+					word_count: 650,
+				},
+			],
+		});
+		const body = await (await fetch(`${base}/api/news`)).json();
+		expect(body.articles[0].word_count).toBe(650);
+		const [sql] = query.mock.calls[0] as [string, unknown[]];
+		expect(sql).toContain("na.word_count");
+	});
+});
+
 describe("paginação por cursor", () => {
 	it("cursor forjado → 400 sem consultar o banco", async () => {
 		const res = await fetch(`${base}/api/news?cursor=zzz`);

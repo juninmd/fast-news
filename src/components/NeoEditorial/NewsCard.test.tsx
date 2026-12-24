@@ -62,6 +62,13 @@ describe("NewsCard", () => {
 		expect(onSummarize).toHaveBeenCalledWith("a1");
 	});
 
+	it("shows the estimated reading time from the source word count", () => {
+		const { rerender } = render(<NewsCard {...base} wordCount={720} />);
+		expect(screen.getByText("4 min de leitura")).toBeInTheDocument();
+		rerender(<NewsCard {...base} />);
+		expect(screen.getByText("1 min de leitura")).toBeInTheDocument();
+	});
+
 	it("links out safely to the original report", () => {
 		render(<NewsCard {...base} />);
 		const link = screen.getByRole("link", { name: "Ler reportagem" });

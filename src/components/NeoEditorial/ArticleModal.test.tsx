@@ -1,4 +1,10 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ArticleModal } from "./ArticleModal";
@@ -40,6 +46,41 @@ describe("ArticleModal", () => {
 		expect(screen.getByRole("button", { name: "Modo foco" })).toHaveAttribute(
 			"aria-pressed",
 			"false",
+		);
+	});
+
+	it("updates the remaining reading time as the reader scrolls", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (url: string) => ({
+				ok: true,
+				json: async () =>
+					url.endsWith("/related")
+						? { data: [] }
+						: { ...article("a", "Longa"), word_count: 600 },
+			})),
+		);
+		render(<ArticleModal articleId="a" onClose={noop} />);
+		const dialog = await screen.findByRole("dialog", { name: "Longa" });
+		expect(dialog).toHaveTextContent("~3 min restantes");
+		expect(dialog).toHaveTextContent("~3 min");
+
+		const scroller = dialog.querySelector(".overflow-y-auto") as HTMLElement;
+		Object.defineProperty(scroller, "scrollHeight", {
+			value: 1000,
+			configurable: true,
+		});
+		Object.defineProperty(scroller, "clientHeight", {
+			value: 200,
+			configurable: true,
+		});
+		Object.defineProperty(scroller, "scrollTop", {
+			value: 400,
+			configurable: true,
+		});
+		fireEvent.scroll(scroller);
+		await waitFor(() =>
+			expect(dialog).toHaveTextContent("50% · ~2 min restantes"),
 		);
 	});
 
