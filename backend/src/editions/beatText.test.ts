@@ -118,6 +118,7 @@ describe("lines O Fio published by mistake", () => {
 		"Este é o primeiro desdobramento da história, trazendo detalhes sobre a votação.",
 		"Mudança de localidade (de Jardinópolis para Colômbia) e inclusão de dados detalhados de temperatura.",
 		"A narrativa mudou completamente do contexto da Copa Intercontinental para o futebol inglês.",
+		"A nova informação adiciona o detalhamento dos setores tributados.",
 		"decision taken, record heat wave",
 		"Shift from general Franca forecast to specific Cajuru forecast with added detail",
 		"The previous headline was generic ('Meta Glasses Banned in the Netherlands').",

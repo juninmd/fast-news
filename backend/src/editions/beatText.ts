@@ -13,7 +13,7 @@ const ABOUT_THE_ARTICLE = [
 	/primeir[ao] (?:not[íi]cia|artigo|relato|registro)(?: [\p{L}]+)? d[ae]st?a? hist[óo]ria|n[ãa]o h[áa] mudan[çc]as?/iu,
 	/^(?:inclus[ãa]o|adi[çc][ãa]o|detalhamento|transi[çc][ãa]o|foco)(?![\p{L}\p{N}])|mudan[çc]a d[eo] (?:foco|tema|localidade|munic[íi]pio|t[íi]tulo)|(?:foco|narrativa) (?:anterior|muda|mudou|migrou|evoluiu)/iu,
 	/^an[áa]lise (?:de contexto|contextual|comparativa|d[aeo]s?(?: evolu[çc][ãa]o)?(?: d[ae])?(?: novo)? (?:arti[gv]o|not[íi]cia|hist[óo]ria))/iu,
-	/not[íi]cias? em evolu[çc][ãa]o/iu,
+	/not[íi]cias? em evolu[çc][ãa]o|^(?:a |esta |essa )?nova (?:informa[çc][ãa]o|atualiza[çc][ãa]o|publica[çc][ãa]o)/iu,
 ];
 
 // Bullets and diamonds the model prefixes to a sentence.
