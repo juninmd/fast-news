@@ -9,6 +9,7 @@ export interface TrendTerm {
 	score: number;
 	hourly: number[];
 	articleIds: string[];
+	headlines?: Array<{ id: string; title: string; source: string }>;
 }
 
 export interface TrendTheme {

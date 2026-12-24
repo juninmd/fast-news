@@ -773,11 +773,7 @@ function App() {
 						)}
 
 						{activeView === "words" && (
-							<WordsView
-								onSearch={handleSearch}
-								onOpenArticle={openArticle}
-								articles={articles}
-							/>
+							<WordsView onSearch={handleSearch} onOpenArticle={openArticle} />
 						)}
 
 						{activeView === "bookmarks" &&

@@ -3,6 +3,7 @@ import { tokenizeWithForms } from "./textSimilarity.js";
 export interface TrendArticle {
 	id: string;
 	title: string;
+	/** The outlet, not the feed: one paper's section feeds are one voice. */
 	source: string;
 	theme: string;
 	publishedAt: Date;
@@ -22,6 +23,14 @@ export interface TrendTerm {
 	/** Mentions per bucket, oldest first, for a sparkline. */
 	hourly: number[];
 	articleIds: string[];
+	/** What to read about the term: newest first, one per outlet while they last. */
+	headlines: TrendHeadline[];
+}
+
+export interface TrendHeadline {
+	id: string;
+	title: string;
+	source: string;
 }
 
 export interface TrendTheme {
@@ -84,6 +93,28 @@ function termsOf(title: string): Map<string, string> {
 	return out;
 }
 
+const MAX_HEADLINES = 4;
+
+/** Newest headline of each outlet first, then the rest; a repeated title counts once. */
+function pickHeadlines(articles: TrendArticle[]): TrendHeadline[] {
+	const newest = [...articles].sort((a, b) => +b.publishedAt - +a.publishedAt);
+	const outlets = new Set<string>();
+	const first: TrendArticle[] = [];
+	const rest: TrendArticle[] = [];
+	const titles = new Set<string>();
+	for (const a of newest) {
+		// Agency text runs with the same title in several papers.
+		const title = a.title.toLowerCase();
+		if (titles.has(title)) continue;
+		titles.add(title);
+		(outlets.has(a.source) ? rest : first).push(a);
+		outlets.add(a.source);
+	}
+	return [...first, ...rest]
+		.slice(0, MAX_HEADLINES)
+		.map(({ id, title, source }) => ({ id, title, source }));
+}
+
 /**
  * Burst detection over two equal windows. A term trends when several outlets
  * pick it up and it is being mentioned more than in the previous window;
@@ -123,6 +154,7 @@ export function computeTrends(
 	type Acc = {
 		display: string;
 		ids: string[];
+		articles: TrendArticle[];
 		sources: Set<string>;
 		hourly: number[];
 	};
@@ -139,12 +171,14 @@ export function computeTrends(
 				entry = {
 					display,
 					ids: [],
+					articles: [],
 					sources: new Set(),
 					hourly: new Array<number>(buckets).fill(0),
 				};
 				acc.set(term, entry);
 			}
 			entry.ids.push(a.id);
+			entry.articles.push(a);
 			entry.sources.add(a.source);
 			entry.hourly[slot] = (entry.hourly[slot] ?? 0) + 1;
 		}
@@ -172,6 +206,7 @@ export function computeTrends(
 			score: Math.round(score * 100) / 100,
 			hourly: entry.hourly,
 			articleIds: entry.ids.slice(0, 8),
+			headlines: pickHeadlines(entry.articles),
 		});
 		fullIds.set(entry.display, entry.ids);
 	}

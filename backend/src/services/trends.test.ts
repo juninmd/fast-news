@@ -46,6 +46,26 @@ describe("computeTrends", () => {
 			expect(terms).not.toContain(noise);
 	});
 
+	it("lists what to read: the newest of each outlet, then the rest", () => {
+		const articles = [
+			art("Furacão Milton: antiga do G1", "G1", 9),
+			art("Furacão Milton: nova do G1", "G1", 1),
+			art("Furacão Milton na Folha", "Folha", 5),
+			art("Furacão Milton na Folha", "Exame", 6),
+		];
+		const [term] = computeTrends(articles, { now: NOW }).terms;
+		expect(term?.headlines.map((h) => h.title)).toEqual([
+			"Furacão Milton: nova do G1",
+			"Furacão Milton na Folha",
+			"Furacão Milton: antiga do G1",
+		]);
+		expect(term?.headlines[1]).toEqual({
+			id: articles[2]?.id,
+			title: "Furacão Milton na Folha",
+			source: "Folha",
+		});
+	});
+
 	it("requires more than one outlet", () => {
 		const articles = [
 			art("Promoção relâmpago de notebook", "Loja", 1),
