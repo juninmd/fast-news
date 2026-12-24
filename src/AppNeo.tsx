@@ -62,6 +62,7 @@ import { useNews, useTheme } from "./hooks";
 import { useBookmarks } from "./hooks/useBookmarks";
 import type { CoverageLink } from "./hooks/useNews";
 import { useReaderControls } from "./hooks/useReaderControls";
+import { useReaderEntry } from "./hooks/useReaderEntry";
 import { useReadingHistory } from "./hooks/useReadingHistory";
 import { useSentinel } from "./hooks/useSentinel";
 import type { ArticleNode, GraphEdge } from "./hooks/useStories";
@@ -74,6 +75,7 @@ import {
 	filterResults,
 	type SearchFilterState,
 } from "./lib/searchFilters";
+import { readEntryLink } from "./mobile/entryLink";
 import "./styles/animations.css";
 import "./styles/pulso.css";
 import "./styles/aurora.css";
@@ -123,9 +125,13 @@ function App() {
 	const [activeCategory, setActiveCategory] = useState("Todas");
 	const [activeView, setActiveView] = useState<PulsoView>(initialView);
 	const [selectedStoryId, setSelectedStoryId] = useState<string | null>(null);
-	const [selectedArticleId, setSelectedArticleId] = useState<string | null>(
-		null,
-	);
+	const {
+		articleId: selectedArticleId,
+		open: openReader,
+		close: closeArticle,
+	} = useReaderEntry();
+	// Cards ask for the credibility analysis; other lists only open the text.
+	const [analyzeId, setAnalyzeId] = useState<string | null>(null);
 	const [searchResults, setSearchResults] = useState<unknown[] | null>(null);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [searchStatus, setSearchStatus] = useState<
@@ -227,17 +233,20 @@ function App() {
 
 	// Open article from Telegram (?id=<uuid>) or Web Push (?article=<uuid>) deep link
 	useEffect(() => {
-		const q = new URLSearchParams(window.location.search);
-		const id = q.get("id") ?? q.get("article");
-		if (id) setSelectedArticleId(id);
-	}, []);
+		const { articleId } = readEntryLink(window.location.search);
+		if (!articleId) return;
+		// Closing the article must land on the app, not reopen the link.
+		if (!window.history.state?.fnReader)
+			window.history.replaceState({}, "", window.location.pathname);
+		openReader(articleId);
+	}, [openReader]);
 
 	const openArticle = useCallback(
 		(id: string, title?: string) => {
-			setSelectedArticleId(id);
+			openReader(id);
 			if (title) markRead(id, title);
 		},
-		[markRead],
+		[markRead, openReader],
 	);
 
 	const handleSearch = useCallback(
@@ -300,16 +309,11 @@ function App() {
 	};
 
 	const handleSummarize = useCallback(
-		async (id: string, title?: string) => {
-			notify("Analisando credibilidade…");
-			try {
-				await fetch(`/api/news/${id}/credibility`, { method: "POST" });
-			} catch {
-				// the reader shows whatever data is available
-			}
+		(id: string, title?: string) => {
+			setAnalyzeId(id);
 			openArticle(id, title);
 		},
-		[openArticle, notify],
+		[openArticle],
 	);
 
 	const openPalette = useCallback((q = "") => {
@@ -368,11 +372,6 @@ function App() {
 			loadArticleModal().catch(() => undefined);
 		}, 2000);
 		return () => clearTimeout(t);
-	}, []);
-
-	const closeArticle = useCallback(() => {
-		setSelectedArticleId(null);
-		window.history.replaceState({}, "", window.location.pathname);
 	}, []);
 
 	// Global shortcuts: ⌘K / "/" palette, J/K move, O open, S save, F filters.
@@ -1028,6 +1027,7 @@ function App() {
 						<ArticleModal
 							articleId={selectedArticleId}
 							onClose={closeArticle}
+							analyze={analyzeId === selectedArticleId}
 						/>
 					</Suspense>
 				</ErrorBoundary>
