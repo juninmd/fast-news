@@ -942,6 +942,8 @@ function App() {
 						{activeView === "intelligence" && (
 							<IntelligencePanel
 								stories={stories}
+								loading={storiesLoading}
+								error={storiesError}
 								onStoryClick={(s) => {
 									setSelectedStoryId(s.id);
 									go("stories");

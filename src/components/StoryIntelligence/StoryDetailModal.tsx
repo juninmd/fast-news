@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ArticleNode, StoryDetail } from "../../hooks/useStories";
+import { IMPACT_LABELS, SIGNAL_LABELS } from "./labels";
 import { StoryTimeline } from "./StoryTimeline";
 
 const IMPACT_COLORS: Record<string, string> = {
@@ -62,19 +63,15 @@ export function StoryDetailModal({ detail, onClose, onArticleClick }: Props) {
 								{story.category}
 							</span>
 							<span
-								className={`font-mono text-xs font-semibold uppercase ${IMPACT_COLORS[story.impactLevel]}`}
+								className={`font-mono text-xs font-semibold ${IMPACT_COLORS[story.impactLevel]}`}
 							>
-								Impacto {story.impactLevel}
+								{IMPACT_LABELS[story.impactLevel]}
 							</span>
 							{story.financialSignal && (
 								<span
 									className={`font-mono text-xs font-bold ${SIGNAL_COLORS[signal]}`}
 								>
-									{signal === "bullish"
-										? "↑ Alta"
-										: signal === "bearish"
-											? "↓ Baixa"
-											: "→ Neutro"}
+									{SIGNAL_LABELS[signal]}
 								</span>
 							)}
 						</div>

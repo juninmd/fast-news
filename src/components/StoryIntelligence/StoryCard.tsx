@@ -1,4 +1,5 @@
 import type { StoryNode } from "../../hooks/useStories";
+import { IMPACT_LABELS, SIGNAL_LABELS } from "./labels";
 
 const IMPACT_COLORS: Record<string, string> = {
 	critical: "border-accent-tertiary/40 text-tone-danger",
@@ -13,12 +14,6 @@ const SIGNAL_COLORS: Record<string, string> = {
 	neutral: "text-text-secondary",
 };
 
-const SIGNAL_ICONS: Record<string, string> = {
-	bullish: "↑",
-	bearish: "↓",
-	neutral: "→",
-};
-
 interface Props {
 	story: StoryNode;
 	onClick?: () => void;
@@ -27,12 +22,14 @@ interface Props {
 
 export function StoryCard({ story, onClick, selected }: Props) {
 	const impactClass = IMPACT_COLORS[story.impactLevel] ?? IMPACT_COLORS.medium;
-	const signal = story.financialSignal ?? "neutral";
+	const signal = story.financialSignal;
 
 	return (
-		<div
+		<button
+			type="button"
+			aria-haspopup="dialog"
 			onClick={onClick}
-			className={`cursor-pointer border p-4 transition-colors ${
+			className={`block w-full cursor-pointer border p-4 text-left transition-colors ${
 				selected
 					? "border-accent-primary bg-accent-primary/5"
 					: "border-border-subtle hover:border-accent-primary/40"
@@ -40,15 +37,18 @@ export function StoryCard({ story, onClick, selected }: Props) {
 		>
 			<div className="mb-2 flex items-start justify-between gap-2">
 				<span
-					className={`border px-1.5 py-0.5 font-mono text-xs uppercase ${impactClass}`}
+					className={`border px-1.5 py-0.5 font-mono text-xs ${impactClass}`}
 				>
-					{story.impactLevel}
+					{IMPACT_LABELS[story.impactLevel] ?? IMPACT_LABELS["medium"]}
 				</span>
-				<span
-					className={`font-mono text-xs font-semibold ${SIGNAL_COLORS[signal]}`}
-				>
-					{SIGNAL_ICONS[signal]} {signal}
-				</span>
+				{signal && (
+					<span
+						className={`font-mono text-xs font-semibold ${SIGNAL_COLORS[signal]}`}
+						title="Sinal para o mercado"
+					>
+						{SIGNAL_LABELS[signal]}
+					</span>
+				)}
 			</div>
 
 			<h3 className="mb-1 line-clamp-2 font-sans text-sm font-semibold text-text-primary">
@@ -78,8 +78,10 @@ export function StoryCard({ story, onClick, selected }: Props) {
 				<span className="border border-border-subtle px-1.5 py-0.5">
 					{story.category}
 				</span>
-				<span>{story.articleCount} artigos</span>
+				<span>
+					{story.articleCount} {story.articleCount === 1 ? "artigo" : "artigos"}
+				</span>
 			</div>
-		</div>
+		</button>
 	);
 }
