@@ -10,18 +10,28 @@ import {
 	ExternalLink,
 	Focus,
 	MessageSquare,
+	Search,
 	Square,
 	User,
 	Volume2,
 	X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	Fragment,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { useBookmarks } from "../../hooks/useBookmarks";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { useReadAloud } from "../../hooks/useReadAloud";
 import { useReadingHistory } from "../../hooks/useReadingHistory";
 import { useTextScale } from "../../hooks/useTextScale";
+import { findMatches, splitMatches } from "../../lib/articleFind";
 import { readingMinutes, remainingLabel } from "../../lib/readingTime";
+import { ArticleFindBar } from "./ArticleFindBar";
 import { ArticleVideo } from "./ArticleVideo";
 import { CoverImage } from "./CoverImage";
 import { CredibilityNote } from "./CredibilityNote";
@@ -109,6 +119,9 @@ export function ArticleModal({
 		stop: stopSpeech,
 	} = useReadAloud();
 	const [copied, setCopied] = useState(false);
+	const [findOpen, setFindOpen] = useState(false);
+	const [findQuery, setFindQuery] = useState("");
+	const [findIndex, setFindIndex] = useState(0);
 	const saved = !!articleId && isBookmarked(articleId);
 	const totalMinutes = article
 		? readingMinutes({
@@ -118,6 +131,15 @@ export function ArticleModal({
 		: 0;
 	const baseRem = focusMode ? 1 : 0.875;
 	const contentFontSize = `${Number(((baseRem * scale) / 100).toFixed(6))}rem`;
+	const contentText = article?.content || article?.summary || "";
+	const matches = useMemo(
+		() => (findOpen ? findMatches(contentText, findQuery) : []),
+		[findOpen, contentText, findQuery],
+	);
+	const activeMatch =
+		matches.length === 0
+			? -1
+			: ((findIndex % matches.length) + matches.length) % matches.length;
 
 	useEffect(() => {
 		if (!copied) return;
@@ -126,6 +148,17 @@ export function ArticleModal({
 	}, [copied]);
 
 	useEffect(() => {
+		if (!findOpen || activeMatch < 0) return;
+		const mark = scrollRef.current?.querySelector<HTMLElement>(
+			`mark[data-match-index="${activeMatch}"]`,
+		);
+		mark?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+	}, [findOpen, activeMatch]);
+
+	useEffect(() => {
+		setFindOpen(false);
+		setFindQuery("");
+		setFindIndex(0);
 		if (!articleId) {
 			setArticle(null);
 			setRelated([]);
@@ -188,11 +221,19 @@ export function ArticleModal({
 	useEffect(() => {
 		if (!articleId) return;
 		const handler = (e: KeyboardEvent) => {
-			if (e.key === "Escape") onClose();
+			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f" && article) {
+				e.preventDefault();
+				setFindOpen(true);
+				return;
+			}
+			if (e.key === "Escape") {
+				if (findOpen) setFindOpen(false);
+				else onClose();
+			}
 		};
 		window.addEventListener("keydown", handler);
 		return () => window.removeEventListener("keydown", handler);
-	}, [articleId, onClose]);
+	}, [articleId, onClose, findOpen, article]);
 
 	// Switching articles or closing the reader stops the spoken text.
 	const spokenArticle = useRef(articleId);
@@ -319,6 +360,16 @@ export function ArticleModal({
 								)}
 							</button>
 						)}
+						<button
+							type="button"
+							onClick={() => setFindOpen((o) => !o)}
+							aria-pressed={findOpen}
+							aria-label="Buscar no texto"
+							title="Buscar no texto (Ctrl+F)"
+							className={`p-1.5 rounded-lg transition-colors ${findOpen ? "bg-accent-primary/20 text-accent-primary" : "hover:bg-bg-tertiary text-text-secondary"}`}
+						>
+							<Search className="w-4 h-4" />
+						</button>
 						{canListen && article && (
 							<button
 								type="button"
@@ -365,6 +416,31 @@ export function ArticleModal({
 						</button>
 					</div>
 				</div>
+
+				{findOpen && (
+					<ArticleFindBar
+						query={findQuery}
+						total={matches.length}
+						active={activeMatch}
+						onQueryChange={(value) => {
+							setFindQuery(value);
+							setFindIndex(0);
+						}}
+						onPrev={() =>
+							setFindIndex((i) =>
+								matches.length === 0
+									? 0
+									: (i - 1 + matches.length) % matches.length,
+							)
+						}
+						onNext={() =>
+							setFindIndex((i) =>
+								matches.length === 0 ? 0 : (i + 1) % matches.length,
+							)
+						}
+						onClose={() => setFindOpen(false)}
+					/>
+				)}
 
 				{/* Body */}
 				<div
@@ -500,7 +576,25 @@ export function ArticleModal({
 									style={{ fontSize: contentFontSize }}
 									className={`text-text-secondary leading-relaxed whitespace-pre-line ${focusMode ? "text-base" : "text-sm"}`}
 								>
-									{article.content || article.summary}
+									{findOpen && matches.length > 0
+										? splitMatches(contentText, matches).map((part, i) =>
+												part.match === null ? (
+													<Fragment key={i}>{part.text}</Fragment>
+												) : (
+													<mark
+														key={i}
+														data-match-index={part.match}
+														className={
+															part.match === activeMatch
+																? "rounded-sm bg-accent-primary px-0.5 text-bg-primary"
+																: "rounded-sm bg-accent-primary/25 px-0.5 text-text-primary"
+														}
+													>
+														{part.text}
+													</mark>
+												),
+											)
+										: contentText}
 								</div>
 
 								{/* Related */}

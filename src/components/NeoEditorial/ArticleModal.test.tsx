@@ -215,6 +215,77 @@ describe("ArticleModal", () => {
 		).toBeInTheDocument();
 	});
 
+	it("finds text in the article, navigates matches and closes without closing the reader", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (url: string) => ({
+				ok: true,
+				json: async () =>
+					url.endsWith("/related")
+						? { data: [] }
+						: {
+								...article("a", "Busca interna"),
+								content:
+									"Energía solar cresce. ENERGIA eólica avança. energia limpa.",
+							},
+			})),
+		);
+		render(<ArticleModal articleId="a" onClose={noop} />);
+		const dialog = await screen.findByRole("dialog", { name: "Busca interna" });
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Buscar no texto" }),
+		);
+		const input = screen.getByRole("textbox", { name: "Buscar no texto" });
+		expect(input).toHaveFocus();
+
+		await userEvent.type(input, "energia");
+		expect(screen.getByText("1 de 3")).toBeInTheDocument();
+		const marks = dialog.querySelectorAll("mark");
+		expect(marks).toHaveLength(3);
+		expect(marks[0]).toHaveAttribute("data-match-index", "0");
+		expect(marks[0]).toHaveTextContent("Energía");
+		expect(marks[0]).toHaveClass("bg-accent-primary");
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Próxima ocorrência" }),
+		);
+		expect(screen.getByText("2 de 3")).toBeInTheDocument();
+		expect(dialog.querySelector('mark[data-match-index="1"]')).toHaveClass(
+			"bg-accent-primary",
+		);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Ocorrência anterior" }),
+		);
+		expect(screen.getByText("1 de 3")).toBeInTheDocument();
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Ocorrência anterior" }),
+		);
+		expect(screen.getByText("3 de 3")).toBeInTheDocument();
+
+		await userEvent.type(input, "xyz");
+		expect(screen.getByText("Nenhum resultado")).toBeInTheDocument();
+		expect(dialog.querySelectorAll("mark")).toHaveLength(0);
+		expect(
+			screen.getByRole("button", { name: "Próxima ocorrência" }),
+		).toBeDisabled();
+
+		await userEvent.keyboard("{Escape}");
+		expect(
+			screen.queryByRole("textbox", { name: "Buscar no texto" }),
+		).toBeNull();
+		expect(
+			screen.getByRole("dialog", { name: "Busca interna" }),
+		).toBeInTheDocument();
+
+		fireEvent.keyDown(window, { key: "f", ctrlKey: true });
+		expect(
+			screen.getByRole("textbox", { name: "Buscar no texto" }),
+		).toBeInTheDocument();
+	});
+
 	it("aborts the previous article's requests when the reader switches", async () => {
 		const signals: AbortSignal[] = [];
 		vi.stubGlobal(
