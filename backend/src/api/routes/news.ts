@@ -606,9 +606,6 @@ newsRouter.post("/:id/credibility", async (req: Request, res: Response) => {
 
 newsRouter.get("/feeds/list", async (req: Request, res: Response) => {
 	try {
-		const { syncDefaultFeeds } = await import("../../services/sources.js");
-		await syncDefaultFeeds();
-
 		const result = await query(
 			'SELECT id, name, url, category, company, is_active AS "isActive", last_fetched AS "lastFetched" FROM source_feeds ORDER BY name ASC',
 		);
