@@ -66,7 +66,7 @@ export function SavedScreen({
 						))}
 						{loading &&
 							Array.from({
-								length: Math.max(1, Math.min(bookmarks.length, 4)),
+								length: articles.length > 0 ? 1 : Math.min(bookmarks.length, 4),
 							}).map((_, i) => <RowSkeleton key={i} />)}
 						{failed > 0 && (
 							<div className="py-6 text-center text-sm" role="alert">
