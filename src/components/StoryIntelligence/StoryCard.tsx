@@ -25,11 +25,8 @@ export function StoryCard({ story, onClick, selected }: Props) {
 	const signal = story.financialSignal;
 
 	return (
-		<button
-			type="button"
-			aria-haspopup="dialog"
-			onClick={onClick}
-			className={`block w-full cursor-pointer border p-4 text-left transition-colors ${
+		<article
+			className={`relative border p-4 transition-colors ${
 				selected
 					? "border-accent-primary bg-accent-primary/5"
 					: "border-border-subtle hover:border-accent-primary/40"
@@ -52,7 +49,15 @@ export function StoryCard({ story, onClick, selected }: Props) {
 			</div>
 
 			<h3 className="mb-1 line-clamp-2 font-sans text-sm font-semibold text-text-primary">
-				{story.title}
+				{/* Stretched over the card: all of it opens the story. */}
+				<button
+					type="button"
+					aria-haspopup="dialog"
+					onClick={onClick}
+					className="cursor-pointer text-left after:absolute after:inset-0"
+				>
+					{story.title}
+				</button>
 			</h3>
 
 			{story.summary && (
@@ -82,6 +87,6 @@ export function StoryCard({ story, onClick, selected }: Props) {
 					{story.articleCount} {story.articleCount === 1 ? "artigo" : "artigos"}
 				</span>
 			</div>
-		</button>
+		</article>
 	);
 }

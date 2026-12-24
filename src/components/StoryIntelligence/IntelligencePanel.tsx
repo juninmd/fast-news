@@ -56,13 +56,13 @@ export function IntelligencePanel({
 									onClick={() => onStoryClick?.(story)}
 									className={ROW}
 								>
-									<div className="mb-1 flex items-center justify-between">
+									<span className="mb-1 flex items-center justify-between">
 										<span
 											className={`font-mono text-sm font-bold ${SIGNAL_COLORS[signal]}`}
 										>
 											{SIGNAL_LABELS[signal]}
 										</span>
-										<div className="flex flex-wrap justify-end gap-1">
+										<span className="flex flex-wrap justify-end gap-1">
 											{story.affectedAssets.slice(0, 3).map((a) => (
 												<span
 													key={a}
@@ -71,11 +71,11 @@ export function IntelligencePanel({
 													{a}
 												</span>
 											))}
-										</div>
-									</div>
-									<p className="line-clamp-2 text-xs text-text-primary">
+										</span>
+									</span>
+									<span className="line-clamp-2 text-xs text-text-primary">
 										{story.title}
-									</p>
+									</span>
 								</button>
 							);
 						})}
@@ -96,20 +96,20 @@ export function IntelligencePanel({
 								onClick={() => onStoryClick?.(story)}
 								className={ROW}
 							>
-								<div className="mb-1 flex items-start gap-2">
+								<span className="mb-1 flex items-start gap-2">
 									<span
 										className={`border px-1.5 py-0.5 font-mono text-xs ${IMPACT_BADGE[story.impactLevel]}`}
 									>
 										{IMPACT_LABELS[story.impactLevel]}
 									</span>
-								</div>
-								<p className="line-clamp-2 text-xs font-medium text-text-primary">
+								</span>
+								<span className="line-clamp-2 text-xs font-medium text-text-primary">
 									{story.title}
-								</p>
+								</span>
 								{story.worldImpact && (
-									<p className="mt-1 line-clamp-2 text-xs text-text-secondary">
+									<span className="mt-1 line-clamp-2 text-xs text-text-secondary">
 										{story.worldImpact}
-									</p>
+									</span>
 								)}
 							</button>
 						))}

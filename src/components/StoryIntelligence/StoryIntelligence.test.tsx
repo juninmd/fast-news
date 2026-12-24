@@ -27,19 +27,22 @@ describe("StoryCard", () => {
 	it("speaks Portuguese and opens from the keyboard", async () => {
 		const onClick = vi.fn();
 		render(<StoryCard story={story()} onClick={onClick} />);
-		const card = screen.getByRole("button", { name: /Copom sobe a Selic/ });
+		const card = screen.getByRole("article");
 		expect(card).toHaveTextContent("Impacto alto");
 		expect(card).toHaveTextContent("↓ Baixa");
 		expect(card).toHaveTextContent("1 artigo");
 		expect(card.textContent).not.toMatch(CODES);
-		card.focus();
+		expect(
+			screen.getByRole("heading", { name: "Copom sobe a Selic" }),
+		).toBeInTheDocument();
+		screen.getByRole("button", { name: "Copom sobe a Selic" }).focus();
 		await userEvent.keyboard("{Enter}");
 		expect(onClick).toHaveBeenCalledOnce();
 	});
 
 	it("does not invent a neutral signal for a story without one", () => {
 		render(<StoryCard story={story({ financialSignal: null })} />);
-		expect(screen.getByRole("button")).not.toHaveTextContent("Neutro");
+		expect(screen.getByRole("article")).not.toHaveTextContent("Neutro");
 	});
 });
 
