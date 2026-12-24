@@ -8,12 +8,13 @@ const ABOUT_THE_ARTICLE = [
 	/(?:^|[.!?]\s+)(?:o |este |esse |um )?(?:novo )?artigo(?![\p{L}\p{N}])(?!\s+\d)/iu,
 	/^(?:adiciona|acrescenta|complementa|atualiza|traz|detalha|consolida)(?![\p{L}\p{N}])/iu,
 	/(?:novo|este|esse|deste|desse|neste|nesse) artigo(?!\s+\d)|artigos? (?:anterior|original)/iu,
-	/(?:not[íi]cia|hist[óo]ria|mat[ée]ria|reportagem|manchete|vers[ãa]o|cobertura) (?:anterior|atual|atualizada|evoluiu)(?![\p{L}\p{N}])/iu,
-	/(?:evolu[çc][ãa]o|contexto|desdobramento) d[ae] (?:hist[óo]ria|not[íi]cia)|em rela[çc][ãa]o [àa] (?:hist[óo]ria|not[íi]cia|vers[ãa]o)/iu,
-	/primeir[ao] (?:not[íi]cia|artigo|relato|registro)(?: [\p{L}]+)? d[ae]st?a? hist[óo]ria|n[ãa]o h[áa] mudan[çc]as?/iu,
-	/^(?:inclus[ãa]o|adi[çc][ãa]o|detalhamento|transi[çc][ãa]o|foco)(?![\p{L}\p{N}])|mudan[çc]a d[eo] (?:foco|tema|localidade|munic[íi]pio|t[íi]tulo)|(?:foco|narrativa) (?:anterior|muda|mudou|migrou|evoluiu)/iu,
+	/(?:not[íi]cia|hist[óo]ria|mat[ée]ria|reportagem|manchete|cobertura) (?:anterior|atual|atualizada|evoluiu)(?![\p{L}\p{N}])/iu,
+	/(?:evolu[çc][ãa]o|contexto|desdobramento) da (?:not[íi]cia|hist[óo]ria)(?! d[aeo]s? )|em rela[çc][ãa]o [àa] (?:hist[óo]ria|not[íi]cia)(?! d[aeo]s? )/iu,
+	/primeir[ao] (?:not[íi]cia|artigo|relato|registro)(?: [\p{L}]+)? (?:da|desta|dessa) hist[óo]ria(?! d[aeo]s? )|n[ãa]o h[áa] mudan[çc]as? (?:anterior|registrad|significativ|relevante|factua)/iu,
+	/^(?:inclus[ãa]o|adi[çc][ãa]o|transi[çc][ãa]o) (?:de|do|da|dos|das) (?:nov[oa]s? )?(?:dado|detalh|informa|contexto|men[çc]|declara|n[úu]mero|cita[çc]|refer[êe]nc|foco|tema|elemento|caso|coment[áa]rio|perspectiva|vers[ãa]o|uma? )/iu,
+	/^(?:detalhamento|foco (?:em|no|na|nos|nas|mud|pass))(?![\p{L}\p{N}])|mudan[çc]a d[eo] (?:foco|tema|localidade|munic[íi]pio|t[íi]tulo)|(?:foco|narrativa) (?:anterior|muda|mudou|migrou|evoluiu)/iu,
 	/^an[áa]lise (?:de contexto|contextual|comparativa|d[aeo]s?(?: evolu[çc][ãa]o)?(?: d[ae])?(?: novo)? (?:arti[gv]o|not[íi]cia|hist[óo]ria))/iu,
-	/not[íi]cias? em evolu[çc][ãa]o|^(?:a |esta |essa )?nova (?:informa[çc][ãa]o|atualiza[çc][ãa]o|publica[çc][ãa]o)/iu,
+	/not[íi]cias? em evolu[çc][ãa]o|^(?:a |esta |essa )?nova (?:informa[çc][ãa]o|atualiza[çc][ãa]o|publica[çc][ãa]o) (?:adiciona|acrescenta|confirma|detalha|traz|inclui|informa|complementa|aprofunda)/iu,
 ];
 
 // Bullets and diamonds the model prefixes to a sentence.
@@ -27,20 +28,18 @@ export function isEditorNote(text: string): boolean {
 // "new_cabinet_announcement", "prohibitionOfSaleBan": a label, not a sentence.
 const CODE_LABEL = /^\S+$|[\p{L}]_[\p{L}]|\p{Ll}\p{Lu}\p{Ll}+\p{Lu}\p{Ll}/u;
 const PORTUGUESE =
-	/(?<![\p{L}\p{N}])(?:o|a|os|as|um|uma|de|do|da|dos|das|em|no|na|nos|nas|por|pelo|pela|para|com|sem|que|se|ao|aos|à|às|e|é|foi|são|após|entre|sobre|mais)(?![\p{L}\p{N}])/iu;
+	/(?<![\p{L}\p{N}])(?:o|a|os|as|um|uma|de|do|da|dos|das|em|no|na|nos|nas|por|pelo|pela|para|com|sem|que|se|ao|aos|à|às|e|é|foi|são|após|entre|sobre|mais|contra|até|pelos|pelas|não|seu|sua|já|ser|será|tem|terá|durante|sob|cada|ou|como|quando|diz)(?![\p{L}\p{N}])/giu;
 const ENGLISH =
 	/(?<![\p{L}\p{N}])(?:the|of|and|to|was|were|is|are|has|have|been|from|with|by|its|this|that|after|into|on|in|at)(?![\p{L}\p{N}])/giu;
 /** Vietnamese diacritics and any letter outside the Latin alphabet. */
-const OTHER_LANGUAGE = /[\u1EA0-\u1EF9ăđơư]|(?!\p{Script=Latin})\p{L}/iu;
+const OTHER_LANGUAGE = /[\u1EA0-\u1EF9ăơư]|(?!\p{Script=Latin})\p{L}/iu;
 
-/** A sentence in Portuguese; one stray English word ("New York") is fine. */
+/** A sentence in Portuguese; names like "The Last of Us" may be in it. */
 function readsAsPortuguese(text: string): boolean {
-	return (
-		!CODE_LABEL.test(text) &&
-		!OTHER_LANGUAGE.test(text) &&
-		PORTUGUESE.test(text) &&
-		(text.match(ENGLISH) ?? []).length < 2
-	);
+	if (CODE_LABEL.test(text) || OTHER_LANGUAGE.test(text)) return false;
+	const portuguese = (text.match(PORTUGUESE) ?? []).length;
+	const english = (text.match(ENGLISH) ?? []).length;
+	return portuguese > 0 && (english < 2 || portuguese > english);
 }
 
 /**
@@ -83,7 +82,7 @@ export function readableStoryTitle(title: string): string | null {
 }
 
 const CITY_FORECAST =
-	/^previs[ãa]o do tempo (?:hoje |amanh[ãa] )?(?:para|em) /iu;
+	/^previs[ãa]o do tempo (?:hoje |amanh[ãa] )?(?:para|em) [^:]+\([A-Z]{2}\)/iu;
 const PUZZLE_ANSWERS =
 	/(?:wordle|connections|strands|hurdle|quordle).*(?<!\p{L})(?:hints?|answers?|clues?)(?!\p{L})/iu;
 

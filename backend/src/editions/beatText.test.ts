@@ -115,6 +115,7 @@ describe("lines O Fio published by mistake", () => {
 		"A notícia evoluiu de um evento sem feridos para uma confirmação oficial da prefeita, com a prefeitura comunicando o caso às autoridades.",
 		"A notícia atual contradiz a anterior, que não previa a morte de Clint Eastwood.",
 		"Esta é a primeira notícia da história, portanto não há mudanças anteriores registradas.",
+		"Esta é a primeira notícia da história, estabelecendo o fato central.",
 		"Este é o primeiro desdobramento da história, trazendo detalhes sobre a votação.",
 		"Mudança de localidade (de Jardinópolis para Colômbia) e inclusão de dados detalhados de temperatura.",
 		"A narrativa mudou completamente do contexto da Copa Intercontinental para o futebol inglês.",
@@ -139,6 +140,16 @@ describe("lines O Fio published by mistake", () => {
 		"O artigo 5º da reforma foi retirado do texto.",
 		"O número de óbitos por mpox no Brasil aumentou de 5 para 6, com a confirmação da morte em Goiás.",
 		"A UE e a OpenAI fecharam acordo sobre o ChatGPT.",
+		"O iPhone 18 custa 10% a mais que a versão anterior.",
+		"O GPT-6 é 40% mais rápido em relação à versão de 2025.",
+		"A maior evolução da história do futebol feminino.",
+		"Não há mudança no preço da gasolina, diz a Petrobras.",
+		"Foco de incêndio na Amazônia indica ação intencional, diz ministro",
+		"Transição energética recebe R$ 10 bilhões do BNDES.",
+		"Inclusão de autistas nas escolas cresce 30% em um ano.",
+		"Nova atualização do Windows 11 corrige falha de segurança.",
+		"A HBO confirma a 3ª temporada de The Last of Us.",
+		"Novak Đoković vence a final em Paris.",
 	])("keeps the news: %s", (text) => {
 		expect(readableBeat(text)).toBe(text);
 	});
@@ -180,6 +191,9 @@ describe("lines O Fio published by mistake", () => {
 		expect(isServicePage("Hurdle hints and answers for December 22")).toBe(
 			true,
 		);
+		expect(
+			isServicePage("Previsão do tempo para o Natal: ciclone atinge o Sul"),
+		).toBe(false);
 		expect(
 			isServicePage("Previsão do tempo: 16 estados em alerta vermelho"),
 		).toBe(false);

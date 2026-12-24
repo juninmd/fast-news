@@ -262,9 +262,14 @@ async function enrichStory(
 			[storyId],
 		);
 
+		// A title about the analysis ("Análise do Novo Artigo…") would come back in
+		// the next prompt and be repeated: the headline takes its place.
+		const knownTitle =
+			readableStoryTitle(prev.rows[0]?.title ?? "") ?? article.title;
+
 		const contextPrompt = `Analise este artigo no contexto de uma história de notícias em evolução.
 Responda sempre em português do Brasil, traduzindo o que estiver em outro idioma.
-HISTÓRIA ATUAL: ${prev.rows[0]?.title ?? "Nova história"}
+HISTÓRIA ATUAL: ${knownTitle}
 ESTADO ANTERIOR: ${prev.rows[0]?.summary ?? "Primeira notícia desta história"}
 
 NOVO ARTIGO:
@@ -287,11 +292,7 @@ Conteúdo: ${(article.content ?? "").slice(0, 1500)}`;
          financial_signal = $5, affected_assets = $6, last_updated_at = NOW()
        WHERE id = $7`,
 			[
-				// A title about the analysis would replace the real headline for good:
-				// every later update is written from the stored one.
-				readableStoryTitle(object.title) ??
-					prev.rows[0]?.title ??
-					article.title,
+				readableStoryTitle(object.title) ?? knownTitle,
 				object.summary,
 				object.impactLevel,
 				object.worldImpact,
