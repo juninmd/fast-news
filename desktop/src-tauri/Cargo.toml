@@ -2,7 +2,7 @@
 name = "fast-news-desktop"
 version = "0.1.0"
 description = "Leitor desktop do Fast News, consumindo a API publicada no cluster"
-authors = ["Antonio Carlos"]
+authors = ["juninmd"]
 license = "MIT"
 edition = "2021"
 rust-version = "1.85"
