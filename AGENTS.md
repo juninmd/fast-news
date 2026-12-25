@@ -1,48 +1,49 @@
 # AGENTS.md
 
-Fast News: AI-curated news. React (Vite) front, Express/TypeScript backend with an ingestion agent, the "O Fio" newspaper (VitePress in `site/`), and a Capacitor mobile app.
-
-## Stack
-
-- Front: React 19, Vite 8, Tailwind 4, Vitest + Testing Library, Playwright (`e2e/`).
-- Backend (`backend/`, its own lockfile): Express, PostgreSQL/pgvector, Redis/Bull, Vercel AI SDK.
-- pnpm monorepo: `packages/mcp`, `packages/shared`. Site: `site/` (VitePress). Lint/format: Biome.
-- Versions differ by place: CI (`validate.yml`) uses Node 22 and pnpm 10.33.2; Docker uses `node:26`; `.nvmrc` says v22 (vitest 5, jsdom 31 and undici 8 need Node 22+); `package.json` `packageManager` says pnpm 10.34.5. Do not assume one; check the file you touch.
+Fast News: AI-curated news. React front, Express/TypeScript backend with RSS ingestion, the "O Fio" newspaper (VitePress in `site/`), and Capacitor mobile apps. UI text, commit subjects and PRs are in pt-BR; code and comments may be either.
 
 ## Commands
 
 ```bash
-pnpm install && pnpm --dir backend install --ignore-workspace
-pnpm dev:api                              # backend, port 3001
-pnpm dev                                  # front (proxies /api to 3001)
-pnpm news-agent                           # ingestion agent, one run
-pnpm exec biome check .                   # lint (CI gate)
-pnpm exec vitest run                      # tests (root includes backend/src)
-pnpm --dir backend exec tsc --noEmit      # backend types (CI gate)
-pnpm build                                # front build
-pnpm test:e2e                             # Playwright
+pnpm install && pnpm --dir backend install --ignore-workspace   # two lockfiles
+pnpm dev:api                              # backend on 3001; needs DATABASE_URL (Postgres + pgvector) and Redis
+pnpm dev                                  # front on 5173, proxies /api and /health to 3001
+pnpm exec biome check .                   # lint (CI gate). `pnpm lint` rewrites files
+pnpm exec vitest run                      # all tests, backend/src included. `pnpm test` is watch mode
+pnpm exec vitest run path/to/file.test.ts # one file
+pnpm --dir backend exec tsc --noEmit      # backend types (CI gate); the front has no type check
+pnpm build && pnpm --dir backend build
+pnpm test:e2e                             # Playwright, API mocked in e2e/fixtures.ts
 ```
 
-## Structure
+## Where things live
 
-- `src/`: front. `backend/src/`: API, agent, and queues. `backend/src/config/env.ts`: env var source of truth.
-- `scripts/`: news agent (`news-agent.js`). `packages/`: `mcp`, `shared`.
-- `plugin.json` + `mcp.json` (root): this repo is an Agent Plugin for the `/mcp` endpoint (`backend/src/mcp/`). Bump `version` when tools or the URL change, and keep the README tool table in sync.
-- `site/`: VitePress newspaper. `site/edicoes/*`: published editions.
-- `desktop/`, `android/`, `ios/`, `capacitor.config.json`: native shells.
-- `docs/`: technical notes. `e2e/`: Playwright specs.
+- `src/AppNeo.tsx`: desktop shell and views. `src/mobile/`: phone shell (up to 767 px and native). A UI change usually needs both.
+- `src/lib/categories.ts`: the one list of editorias. Keys must match `backend/src/services/themeClassification.ts`, accents included.
+- `src/apiBase.js`: rewrites `/api` calls in the native app; only string URLs.
+- `backend/src/api/routes/`: endpoints. Writes go through `requireAdmin`.
+- `backend/src/services/`: `ingestion.ts`, `storyMatch.ts` (grouping), `sources.ts` (default feeds), `trends.ts`, `telegram*.ts`, `llmBudget.ts`.
+- `backend/src/config/env.ts`: every env var and its default.
+- `backend/src/database/schema.sql`: runs on every boot. Keep it idempotent and note the rollback above each change.
+- `backend/src/mcp/`: the `/mcp` server. When tools or the URL change, bump `version` in `plugin.json` and update `docs/mcp.md`. `packages/mcp` is a separate stdio server.
+- `backend/src/editions/` and `runners/runEdition.ts` build O Fio; `site/` renders it.
+- `desktop/`: Tauri app with its own `AGENTS.md` and bun.
 
-## Conventions
+## Rules
 
-- CI gates (`.github/workflows`): `validate.yml` (no tracked secret files, `biome check`, `vitest run`, backend `tsc`), `security.yml` (Gitleaks), `deploy.yml` (Docker image, publishes on push only), `mobile.yml` (APK/iOS) and `pages.yml` (VitePress to gh-pages), the last two by path.
-- Lint with `biome check .` (verify only). `pnpm lint` runs `biome check --write` and changes files.
+- Never edit `site/edicoes/*`: published editions are immutable and committed by the backend.
+- Never commit `.env`, tokens or keys. Do not edit lockfiles by hand; use pnpm, not npm.
+- Do not call real Telegram, LLM or feeds in tests; mock them.
+- New LLM calls need a daily limit (`llmBudget.ts`) and a path that works without a model.
 
 ## Gotchas
 
-- Never commit `.env`, tokens, or keys. Docs may name env vars, never values.
-- Do not edit lockfiles by hand. Do not use `npm`; CI uses pnpm.
-- Do not edit `site/edicoes/*`. Published articles are immutable and committed by the backend.
-- Packages come from npm (`@juninmd/*`); root and `backend/.npmrc` pin the scope to `registry.npmjs.org`, so CI and Docker need no registry token.
+- `syncDefaultFeeds` re-inserts missing default feeds on every boot, except the ones recorded in `removed_feeds`.
+- `category` comes from the feed and `theme_category` from the classifier; filters must accept either.
+- An article may have no `published_at`. Do not replace it with "now" on screen.
+- `pnpm docs:build` renders every edition and needs a lot of memory. Use `pnpm docs:dev` to check one page.
+- Node and pnpm versions differ between CI, Docker and `package.json`. Check the file you touch.
+- Merging to `main` publishes the Docker image, except for `site/`, `docs/`, `e2e/` and `*.md`. Changes in `site/` publish the newspaper.
 
 <!-- base-actions-main-policy -->
 ## GitHub Actions — padrão obrigatório (@main)
