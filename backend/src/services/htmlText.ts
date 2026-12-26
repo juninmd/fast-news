@@ -82,7 +82,7 @@ export function htmlToText(html: unknown): string {
 		.replace(/<!--[\s\S]*?-->/g, " ")
 		.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
 		.replace(
-			/<(script|style|noscript|iframe|svg|video|audio)\b[\s\S]*?<\/\1>/gi,
+			/<(script|style|noscript|iframe|svg|video|audio)\b[\s\S]*?(?:<\/\1>|$)/gi,
 			" ",
 		)
 		.replace(BLOCK_BREAK_RE, "\n")
