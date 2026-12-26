@@ -103,7 +103,9 @@ export function inlineText(value: unknown): string {
 /** Cuts at the last sentence/word boundary before `max`, adding an ellipsis. */
 export function truncateText(text: string, max: number): string {
 	if (text.length <= max) return text;
-	const slice = text.slice(0, max);
+	let slice = text.slice(0, max);
+	const last = slice.charCodeAt(slice.length - 1);
+	if (last >= 0xd800 && last <= 0xdbff) slice = slice.slice(0, -1);
 	const sentence = Math.max(
 		slice.lastIndexOf(". "),
 		slice.lastIndexOf("! "),
@@ -112,5 +114,5 @@ export function truncateText(text: string, max: number): string {
 	);
 	if (sentence > max * 0.6) return slice.slice(0, sentence + 1).trim();
 	const word = slice.lastIndexOf(" ");
-	return `${slice.slice(0, word > max * 0.6 ? word : max).trim()}…`;
+	return `${slice.slice(0, word > max * 0.6 ? word : slice.length).trim()}…`;
 }
