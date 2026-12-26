@@ -21,6 +21,8 @@ describe("feed cursor", () => {
 		["a"],
 		b64(`["x'; select 1;--","${ID}"]`),
 		b64('["2026-12-01T00:00:00Z","nope"]'),
+		b64(`["2026-13-45 99:99:99+00","${ID}"]`),
+		b64(`["2026-02-30 10:00:00+00","${ID}"]`),
 		"a".repeat(500),
 	])("rejects forged or malformed input %#", (raw) => {
 		expect(decodeCursor(raw)).toBeNull();
