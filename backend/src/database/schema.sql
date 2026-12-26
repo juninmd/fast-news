@@ -364,3 +364,11 @@ CREATE INDEX IF NOT EXISTS idx_articles_outlet_missing ON news_articles(created_
 -- Rollback: ALTER TABLE news_articles DROP COLUMN engagement_score, DROP COLUMN engagement_comments;
 ALTER TABLE news_articles ADD COLUMN IF NOT EXISTS engagement_score INT DEFAULT NULL;
 ALTER TABLE news_articles ADD COLUMN IF NOT EXISTS engagement_comments INT DEFAULT NULL;
+
+-- Default sources the reader removed. syncDefaultFeeds re-inserts missing defaults on every boot,
+-- so without this record a removed source came back with the next deploy.
+-- Rollback: DROP TABLE removed_feeds;
+CREATE TABLE IF NOT EXISTS removed_feeds (
+  url TEXT PRIMARY KEY,
+  removed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
