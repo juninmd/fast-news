@@ -102,6 +102,7 @@ export function inlineText(value: unknown): string {
 
 /** Cuts at the last sentence/word boundary before `max`, adding an ellipsis. */
 export function truncateText(text: string, max: number): string {
+	if (max <= 0) return "";
 	if (text.length <= max) return text;
 	let slice = text.slice(0, max);
 	const last = slice.charCodeAt(slice.length - 1);
