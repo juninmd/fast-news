@@ -34,8 +34,8 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "publisher": "Antonio Carlos",
-    "copyright": "Copyright (c) 2026 Antonio Carlos. Licença MIT.",
+    "publisher": "juninmd",
+    "copyright": "Copyright (c) 2026 juninmd. Licença MIT.",
     "license": "MIT",
     "category": "News",
     "shortDescription": "Leitor desktop do Fast News",
