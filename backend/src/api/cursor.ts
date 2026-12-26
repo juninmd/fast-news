@@ -14,9 +14,12 @@ function isRealTimestamp(ts: string): boolean {
 	const m = TS.exec(ts);
 	if (!m) return false;
 	const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number);
-	if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 60) return false;
+	if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 60)
+		return false;
 	const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-	const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+	const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][
+		month - 1
+	];
 	return day >= 1 && day <= (days ?? 0);
 }
 
@@ -30,7 +33,8 @@ export function decodeCursor(raw: unknown): FeedCursor | null {
 	try {
 		const [ts, id] = JSON.parse(Buffer.from(raw, "base64url").toString());
 		if (typeof id !== "string" || !UUID.test(id)) return null;
-		if (ts !== null && (typeof ts !== "string" || !isRealTimestamp(ts))) return null;
+		if (ts !== null && (typeof ts !== "string" || !isRealTimestamp(ts)))
+			return null;
 		return { ts, id };
 	} catch {
 		return null;
