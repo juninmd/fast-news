@@ -50,6 +50,16 @@ describe("parseFeedDate", () => {
 		expect(parseFeedDate("ontem")).toBeNull();
 		expect(parseFeedDate(undefined)).toBeNull();
 	});
+	it("rejects impossible calendar days instead of rolling into the next month", () => {
+		// `new Date` alone turns these into Mar 2 / May 1 / Mar 1.
+		expect(parseFeedDate("2026-02-30 09:00:00")).toBeNull();
+		expect(parseFeedDate("2026-02-29T09:00:00Z")).toBeNull(); // 2026 is not a leap year
+		expect(parseFeedDate("Sat, 31 Apr 2026 09:00:00 GMT")).toBeNull();
+		expect(parseFeedDate("Sex, 31 Abr 2026 09:00:00 -0300")).toBeNull();
+		expect(parseFeedDate("2024-02-29T09:00:00Z")?.toISOString()).toBe(
+			"2024-02-29T09:00:00.000Z",
+		);
+	});
 });
 
 describe("resolvePublishedAt", () => {
@@ -67,6 +77,12 @@ describe("resolvePublishedAt", () => {
 		expect(
 			resolvePublishedAt(
 				{ pubDate: "lixo", updated: "2026-10-01T00:00:00Z" },
+				NOW,
+			).toISOString(),
+		).toBe("2026-10-01T00:00:00.000Z");
+		expect(
+			resolvePublishedAt(
+				{ pubDate: "2026-02-30T00:00:00Z", updated: "2026-10-01T00:00:00Z" },
 				NOW,
 			).toISOString(),
 		).toBe("2026-10-01T00:00:00.000Z");
