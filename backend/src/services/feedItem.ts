@@ -93,9 +93,27 @@ function validDate(text: string): Date | null {
 
 // Month numbers (en + pt/es abbreviations) for the calendar check below.
 const MONTH_NUMBER: Record<string, number> = {
-	jan: 1, ene: 1, feb: 2, fev: 2, mar: 3, apr: 4, abr: 4, may: 5,
-	mai: 5, jun: 6, jul: 7, aug: 8, ago: 8, sep: 9, set: 9, oct: 10,
-	out: 10, nov: 11, dec: 12, dez: 12, dic: 12,
+	jan: 1,
+	ene: 1,
+	feb: 2,
+	fev: 2,
+	mar: 3,
+	apr: 4,
+	abr: 4,
+	may: 5,
+	mai: 5,
+	jun: 6,
+	jul: 7,
+	aug: 8,
+	ago: 8,
+	sep: 9,
+	set: 9,
+	oct: 10,
+	out: 10,
+	nov: 11,
+	dec: 12,
+	dez: 12,
+	dic: 12,
 };
 /**
  * `new Date` rolls an impossible day into the next month (2026-02-30 becomes
@@ -123,7 +141,20 @@ function impossibleDay(text: string): boolean {
 	const year = Number(iso?.[1] ?? named?.[3]);
 	const day = Number(iso?.[3] ?? named?.[1]);
 	const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-	const monthDays = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+	const monthDays = [
+		31,
+		leap ? 29 : 28,
+		31,
+		30,
+		31,
+		30,
+		31,
+		31,
+		30,
+		31,
+		30,
+		31,
+	];
 	const daysInMonth = monthDays[month - 1];
 	return month > 12 || day < 1 || day > (daysInMonth ?? 31);
 }
