@@ -91,12 +91,50 @@ function validDate(text: string): Date | null {
 	return Number.isNaN(date.getTime()) ? null : date;
 }
 
+// Month numbers (en + pt/es abbreviations) for the calendar check below.
+const MONTH_NUMBER: Record<string, number> = {
+	jan: 1, ene: 1, feb: 2, fev: 2, mar: 3, apr: 4, abr: 4, may: 5,
+	mai: 5, jun: 6, jul: 7, aug: 8, ago: 8, sep: 9, set: 9, oct: 10,
+	out: 10, nov: 11, dec: 12, dez: 12, dic: 12,
+};
+/**
+ * `new Date` rolls an impossible day into the next month (2026-02-30 becomes
+ * Mar 2, "31 Apr" becomes May 1) instead of rejecting it, so a bogus feed date
+ * would float the article days into the future rather than fall back. True
+ * when the text names a day that does not exist in its month.
+ */
+function impossibleDay(text: string): boolean {
+	const iso = /^(\d{4})-(\d{2})-(\d{2})(?=$|[T ])/.exec(text);
+	const named = iso
+		? null
+		: /^(?:\p{L}+\.?,?\s*)?(\d{1,2})\s+(\p{L}{3,})\.?\s+(\d{4})\b/u.exec(text);
+	const month = iso
+		? Number(iso[2])
+		: named
+			? MONTH_NUMBER[
+					(named[2] ?? "")
+						.normalize("NFD")
+						.replace(/[\u0300-\u036f]/g, "")
+						.slice(0, 3)
+						.toLowerCase()
+				]
+			: undefined;
+	if (!month) return false;
+	const year = Number(iso?.[1] ?? named?.[3]);
+	const day = Number(iso?.[3] ?? named?.[1]);
+	const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+	const monthDays = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+	const daysInMonth = monthDays[month - 1];
+	return month > 12 || day < 1 || day > (daysInMonth ?? 31);
+}
+
 /** Parses one feed date; tolerates `2026-10-24 09:00:00` (read as UTC) and pt/es month names. Null when invalid. */
 export function parseFeedDate(value: unknown): Date | null {
 	if (value instanceof Date)
 		return Number.isNaN(value.getTime()) ? null : value;
 	if (typeof value !== "string" || !value.trim()) return null;
 	const text = value.trim();
+	if (impossibleDay(text)) return null;
 	if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(text))
 		return validDate(`${text.replace(" ", "T")}Z`);
 	const parsed = validDate(text);
