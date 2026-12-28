@@ -86,7 +86,8 @@ it("opens the text at once and shows the credibility when it arrives", async () 
 			}),
 		),
 	);
-	expect(screen.getByText(/Credibilidade 9\/10/)).toHaveTextContent(
+	// Reading the body takes a few more ticks than act() waits for.
+	expect(await screen.findByText(/Credibilidade 9\/10/)).toHaveTextContent(
 		"Credibilidade 9/10 · sem fontes",
 	);
 	expect(screen.getByText("Dados do Banco Central.")).toBeInTheDocument();
@@ -99,6 +100,7 @@ it("keeps the analysis through focus mode", async () => {
 	await act(async () =>
 		answerCredibility(Response.json({ fakeNewsScore: 7.4, reasoning: "x" })),
 	);
+	await screen.findByText(/Credibilidade 4\/10/);
 	const focus = screen.getByRole("button", { name: "Modo foco" });
 	await userEvent.click(focus);
 	expect(screen.getByText(/Credibilidade 4\/10/)).not.toBeVisible();
