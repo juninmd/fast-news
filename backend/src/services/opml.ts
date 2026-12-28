@@ -5,24 +5,62 @@ export interface OpmlFeed {
 	url: string;
 	category?: string;
 }
+const XML_ESCAPES: Record<string, string> = {
+	"&": "&amp;",
+	"<": "&lt;",
+	">": "&gt;",
+	'"': "&quot;",
+	"'": "&apos;",
+	// Literal tab/newline/CR inside an attribute are normalised to spaces by
+	// XML parsers; character references survive the round-trip.
+	"\t": "&#9;",
+	"\n": "&#10;",
+	"\r": "&#13;",
+};
 
 function escapeXml(s: string): string {
-	return s
-		.replace(/&/g, "&amp;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;")
-		.replace(/"/g, "&quot;")
-		.replace(/'/g, "&apos;");
+	return (
+		s
+			// Feed titles are third-party text: control characters and lone
+			// surrogates are not representable in XML 1.0 and would make the whole
+			// export unparseable by other readers.
+			// biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point
+			.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+			.replace(
+				/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,
+				"",
+			)
+			.replace(/[&<>"'\t\n\r]/g, (c) => XML_ESCAPES[c] ?? c)
+	);
 }
 
+const XML_UNESCAPES: Record<string, string> = {
+	lt: "<",
+	gt: ">",
+	quot: '"',
+	apos: "'",
+	amp: "&",
+};
+
 function unescapeXml(s: string): string {
-	return s
-		.replace(/&lt;/g, "<")
-		.replace(/&gt;/g, ">")
-		.replace(/&quot;/g, '"')
-		.replace(/&apos;/g, "'")
-		.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-		.replace(/&amp;/g, "&");
+	// Single pass, so "&amp;lt;" stays the literal text "&lt;". An out-of-range
+	// or surrogate code point in an uploaded OPML is left as written instead of
+	// throwing RangeError and failing the whole import.
+	return s.replace(
+		/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|(lt|gt|quot|apos|amp));/g,
+		(
+			match,
+			dec: string | undefined,
+			hex: string | undefined,
+			name: string | undefined,
+		) => {
+			if (name) return XML_UNESCAPES[name] ?? match;
+			const code = dec ? Number(dec) : Number.parseInt(hex ?? "", 16);
+			const valid =
+				code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff);
+			return valid ? String.fromCodePoint(code) : match;
+		},
+	);
 }
 
 /** OPML 2.0, one <outline> folder per category — what every feed reader imports. */

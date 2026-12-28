@@ -37,4 +37,27 @@ describe("OPML", () => {
 	it("returns nothing for garbage", () => {
 		expect(parseOpml("not xml")).toEqual([]);
 	});
+
+	it("reads hex entities and survives out-of-range numeric entities", () => {
+		const xml = `<opml><body>
+		  <outline type="rss" text="A &#x26; B &#999999999; &#xD800;" xmlUrl="https://x.test/f?a=1&amp;b=2"/>
+		</body></opml>`;
+		expect(parseOpml(xml)).toEqual([
+			{
+				title: "A & B &#999999999; &#xD800;",
+				url: "https://x.test/f?a=1&b=2",
+			},
+		]);
+	});
+
+	it("exports XML without control characters and round-trips newlines", () => {
+		const feeds = [
+			{ title: "A\u0001B\nC", url: "https://a.test/feed", category: "IA" },
+		];
+		const xml = buildOpml(feeds);
+		expect(xml.includes("\u0001")).toBe(false);
+		expect(parseOpml(xml)).toEqual([
+			{ title: "AB\nC", url: "https://a.test/feed", category: "IA" },
+		]);
+	});
 });
