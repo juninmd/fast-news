@@ -18,6 +18,7 @@ import { useReaderControls } from "../../hooks/useReaderControls";
 import { useReadingHistory } from "../../hooks/useReadingHistory";
 import { readingMinutes } from "../../lib/readingTime";
 import { sendArticleToTelegram } from "../../services/telegramService";
+import { timeAgoShort } from "../../utils/format";
 import { CardReaderMenu } from "./CardReaderMenu";
 import { CoverImage } from "./CoverImage";
 import { Highlight } from "./Highlight";
@@ -31,7 +32,7 @@ interface NewsCardProps {
 	source: string;
 	category: string;
 	company?: string;
-	publishedAt: Date | string;
+	publishedAt: Date | string | null;
 	imageUrl?: string;
 	/** Video of the article (YouTube/Vimeo/file); the cover gets a play badge. */
 	videoUrl?: string;
@@ -45,19 +46,6 @@ interface NewsCardProps {
 	onBookmark?: (id: string) => void;
 	onShare?: (id: string) => void;
 	onSummarize?: (id: string) => void;
-}
-
-function formatDate(date: Date | string): string {
-	const now = new Date();
-	const d = new Date(date);
-	const diff = now.getTime() - d.getTime();
-	if (diff < 0) return d.toLocaleDateString("pt-BR");
-	const hours = Math.floor(diff / 3_600_000);
-	if (hours < 1) return `${Math.max(1, Math.floor(diff / 60_000))}min`;
-	if (hours < 24) return `${hours}h`;
-	const days = Math.floor(hours / 24);
-	if (days < 7) return `${days}d`;
-	return d.toLocaleDateString("pt-BR");
 }
 
 const REACTIONS_KEY = "newsai_reactions";
@@ -99,6 +87,7 @@ function NewsCardView({
 	const { isReadLater, toggleReadLater } = useReaderControls();
 	const [menuOpen, setMenuOpen] = useState(false);
 	const bookmarked = isBookmarked(id);
+	const age = timeAgoShort(publishedAt);
 	const later = isReadLater(id);
 	const read = wasRead(id);
 	const minutes = readingMinutes({
@@ -201,10 +190,12 @@ function NewsCardView({
 					</span>
 					<span className="text-faint">·</span>
 					<span className="truncate">{source}</span>
-					<span className="text-faint">·</span>
-					<span className="shrink-0 tabular-nums">
-						{formatDate(publishedAt)}
-					</span>
+					{age && (
+						<>
+							<span className="text-faint">·</span>
+							<span className="shrink-0 tabular-nums">{age}</span>
+						</>
+					)}
 					{read && (
 						<CheckCircle2
 							className="h-3 w-3 shrink-0 text-text-secondary/60"

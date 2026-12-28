@@ -1066,8 +1066,7 @@ function toCardArticle(article: {
 		source: article.source,
 		category: article.category,
 		company: article.company,
-		publishedAt:
-			article.published_at ?? article.publishedAt ?? new Date().toISOString(),
+		publishedAt: article.published_at ?? article.publishedAt ?? null,
 		imageUrl: article.image_url ?? article.imageUrl,
 		videoUrl: article.video_url ?? undefined,
 		sourceCount: article.source_count,

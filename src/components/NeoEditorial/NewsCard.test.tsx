@@ -69,6 +69,14 @@ describe("NewsCard", () => {
 		expect(screen.getByText("1 min de leitura")).toBeInTheDocument();
 	});
 
+	it("shows no age, and no loose separator, without a date", () => {
+		const { container, rerender } = render(<NewsCard {...base} />);
+		expect(container).toHaveTextContent("IA·Fonte Um·1min");
+		rerender(<NewsCard {...base} publishedAt={null} />);
+		expect(container).toHaveTextContent(/IA·Fonte Um(?!·)/);
+		expect(container).not.toHaveTextContent("1min");
+	});
+
 	it("links out safely to the original report", () => {
 		render(<NewsCard {...base} />);
 		const link = screen.getByRole("link", { name: "Ler reportagem" });

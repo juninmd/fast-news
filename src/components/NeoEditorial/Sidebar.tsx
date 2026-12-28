@@ -65,14 +65,16 @@ function TopStoryWidget() {
 			<p className="mt-2 font-mono text-xs text-text-secondary">
 				— {story.source}
 			</p>
-			<p className="mt-1 flex items-center gap-1 font-mono text-xs text-accent-primary">
-				<Sparkles className="h-3 w-3" />
-				{new Date(story.published_at).toLocaleTimeString("pt-BR", {
-					hour: "2-digit",
-					minute: "2-digit",
-					timeZone: "America/Sao_Paulo",
-				})}
-			</p>
+			{story.published_at && (
+				<p className="mt-1 flex items-center gap-1 font-mono text-xs text-accent-primary">
+					<Sparkles className="h-3 w-3" />
+					{new Date(story.published_at).toLocaleTimeString("pt-BR", {
+						hour: "2-digit",
+						minute: "2-digit",
+						timeZone: "America/Sao_Paulo",
+					})}
+				</p>
+			)}
 		</>
 	);
 }
