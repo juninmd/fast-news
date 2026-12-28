@@ -20,7 +20,7 @@ pnpm test:e2e                             # Playwright, API mocked in e2e/fixtur
 
 - `src/AppNeo.tsx`: desktop shell and views. `src/mobile/`: phone shell (up to 767 px and native). A UI change usually needs both.
 - `src/lib/categories.ts`: the one list of editorias. Keys must match `backend/src/services/themeClassification.ts`, accents included.
-- `src/apiBase.js`: rewrites `/api` calls in the native app; only string URLs.
+- `src/apiBase.js`: rewrites `/api` calls in the native app (string, `URL` or `Request`) and gives up on a GET without an answer after 60 s.
 - `backend/src/api/routes/`: endpoints. Writes go through `requireAdmin`.
 - `backend/src/services/`: `ingestion.ts`, `storyMatch.ts` (grouping), `sources.ts` (default feeds), `trends.ts`, `telegram*.ts`, `llmBudget.ts`.
 - `backend/src/config/env.ts`: every env var and its default.
