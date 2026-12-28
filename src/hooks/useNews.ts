@@ -8,7 +8,8 @@ export interface NewsArticle {
 	source: string;
 	category: string;
 	company?: string;
-	publishedAt: Date;
+	/** Null when the source gave no date: it must not read as just published. */
+	publishedAt: Date | null;
 	imageUrl?: string;
 	videoUrl?: string;
 	/** Source word count, used for the estimated reading time. */
@@ -176,6 +177,7 @@ export function useNews(options: UseNewsOptions = {}): UseNewsReturn {
 }
 
 export function toNewsArticle(article: ApiArticle): NewsArticle {
+	const published = article.published_at ?? article.publishedAt;
 	return {
 		id: article.id,
 		title: article.title,
@@ -185,9 +187,7 @@ export function toNewsArticle(article: ApiArticle): NewsArticle {
 		source: article.source,
 		category: article.category,
 		company: article.company ?? undefined,
-		publishedAt: new Date(
-			article.published_at ?? article.publishedAt ?? Date.now(),
-		),
+		publishedAt: published ? new Date(published) : null,
 		imageUrl: article.image_url ?? article.imageUrl ?? undefined,
 		videoUrl: article.video_url ?? undefined,
 		wordCount:

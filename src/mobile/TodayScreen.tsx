@@ -59,7 +59,9 @@ function Lead({
 			<div className="mt-3.5 flex items-center gap-2">
 				<span className="font-mono text-xs text-tone-danger">Em alta</span>
 				<Meta>
-					· {article.category} · {timeAgoShort(article.publishedAt)}
+					{["", article.category, timeAgoShort(article.publishedAt) || null]
+						.filter((part) => part !== null)
+						.join(" · ")}
 				</Meta>
 				{read && <ReadBadge />}
 			</div>

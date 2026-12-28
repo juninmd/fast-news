@@ -37,9 +37,14 @@ export function StoryRow({
 		>
 			<div className="min-w-0 flex-1">
 				<Meta>
-					{article.category} · {short(article.source)}
-					{sources > 1 ? ` · ${sources} fontes` : ""} ·{" "}
-					{timeAgoShort(article.publishedAt)}
+					{[
+						article.category,
+						short(article.source),
+						sources > 1 && `${sources} fontes`,
+						timeAgoShort(article.publishedAt),
+					]
+						.filter(Boolean)
+						.join(" · ")}
 					{read && (
 						<span className="ml-1.5">
 							<ReadBadge />

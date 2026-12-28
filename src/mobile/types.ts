@@ -8,7 +8,7 @@ export interface MobileArticle {
 	url: string;
 	source: string;
 	category: string;
-	publishedAt: Date | string;
+	publishedAt: Date | string | null;
 	imageUrl?: string;
 	sourceCount?: number;
 	alsoIn?: CoverageLink[];
@@ -51,7 +51,7 @@ export function fromApi(a: ApiArticle): MobileArticle {
 		url: a.url,
 		source: a.source,
 		category: a.category,
-		publishedAt: a.published_at ?? new Date().toISOString(),
+		publishedAt: a.published_at ?? null,
 		imageUrl: a.image_url ?? undefined,
 	};
 }

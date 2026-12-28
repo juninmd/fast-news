@@ -17,7 +17,7 @@ export const DEFAULT_SEARCH_FILTERS: SearchFilterState = {
 interface Filterable {
 	source: string;
 	category: string;
-	publishedAt: Date | string;
+	publishedAt: Date | string | null;
 }
 
 const RANGE_MS: Record<Exclude<DateRange, "any">, number> = {
@@ -40,7 +40,10 @@ export function filterResults<T extends Filterable>(
 		if (f.source && item.source !== f.source) return false;
 		if (f.category && item.category !== f.category) return false;
 		if (f.range !== "any") {
-			const t = new Date(item.publishedAt).getTime();
+			// new Date(null) is 1970, not an invalid date.
+			const t = item.publishedAt
+				? new Date(item.publishedAt).getTime()
+				: Number.NaN;
 			// An undated item cannot prove it is recent, so a date filter drops it.
 			if (!Number.isFinite(t) || now - t > RANGE_MS[f.range]) return false;
 		}

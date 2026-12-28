@@ -26,8 +26,9 @@ describe("filterResults", () => {
 	});
 
 	it("drops undated items when a date range is set", () => {
+		const undated = { ...items[0], id: 5, publishedAt: null };
 		const out = filterResults(
-			items,
+			[...items, undated],
 			{ ...DEFAULT_SEARCH_FILTERS, range: "30d" },
 			NOW,
 		);

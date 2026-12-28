@@ -33,6 +33,14 @@ describe("useNews", () => {
 		).toBeUndefined();
 	});
 
+	it("keeps an article without a date undated instead of just published", () => {
+		const { published_at: _, ...undated } = article("a");
+		expect(toNewsArticle(undated).publishedAt).toBeNull();
+		expect(toNewsArticle(article("a")).publishedAt).toEqual(
+			new Date("2026-10-20T12:00:00Z"),
+		);
+	});
+
 	it("does not repeat articles that shifted onto the next page", async () => {
 		const fetchMock = vi
 			.fn()
