@@ -19,17 +19,19 @@ const XML_ESCAPES: Record<string, string> = {
 };
 
 function escapeXml(s: string): string {
-	return s
-		// Feed titles are third-party text: control characters and lone
-		// surrogates are not representable in XML 1.0 and would make the whole
-		// export unparseable by other readers.
-		// biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point
-		.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
-		.replace(
-			/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,
-			"",
-		)
-		.replace(/[&<>"'\t\n\r]/g, (c) => XML_ESCAPES[c] ?? c);
+	return (
+		s
+			// Feed titles are third-party text: control characters and lone
+			// surrogates are not representable in XML 1.0 and would make the whole
+			// export unparseable by other readers.
+			// biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point
+			.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+			.replace(
+				/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,
+				"",
+			)
+			.replace(/[&<>"'\t\n\r]/g, (c) => XML_ESCAPES[c] ?? c)
+	);
 }
 
 const XML_UNESCAPES: Record<string, string> = {
