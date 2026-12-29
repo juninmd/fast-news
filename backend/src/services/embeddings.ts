@@ -12,8 +12,28 @@ function deadline(abortSignal?: AbortSignal): AbortSignal {
 	return abortSignal ?? AbortSignal.timeout(config.ai.embeddingTimeoutMs);
 }
 
+/** Longer text barely changes the neighbours found and costs 60% more CPU time. */
+export const EMBED_TEXT_CHARS = 400;
+
+/** embeddinggemma was trained with a task prefix on each side; other models take raw text. */
+function withPrefix(kind: "query" | "document", text: string): string {
+	const model = config.ai.embeddingModel || config.ollama.embeddingModel;
+	const value = text.slice(0, EMBED_TEXT_CHARS);
+	if (!model.includes("embeddinggemma")) return value;
+	return kind === "query"
+		? `task: search result | query: ${value}`
+		: `title: none | text: ${value}`;
+}
+
 export async function embedDocument(
 	text: string,
+	abortSignal?: AbortSignal,
+): Promise<number[]> {
+	return embedValue(withPrefix("document", text), abortSignal);
+}
+
+async function embedValue(
+	value: string,
 	abortSignal?: AbortSignal,
 ): Promise<number[]> {
 	const model = await getEmbeddingModel();
@@ -24,7 +44,7 @@ export async function embedDocument(
 	// tens of minutes across a run and starving the CronJob's time budget.
 	const { embedding } = await embed({
 		model,
-		value: text.slice(0, 2048),
+		value,
 		abortSignal: deadline(abortSignal),
 		maxRetries: 0,
 	});
@@ -35,7 +55,6 @@ export async function embedDocument(
 const QUERY_EMBEDDING_TTL_SECONDS = 7 * 24 * 3600;
 
 export async function embedQuery(text: string): Promise<number[]> {
-	// AI SDK handles task type internally per provider
 	const normalized = text.trim().toLowerCase().replace(/\s+/g, " ");
 	// O modelo entra na chave: trocar EMBEDDING_MODEL não pode servir vetor de outro espaço.
 	return cacheWrap(
@@ -46,7 +65,7 @@ export async function embedQuery(text: string): Promise<number[]> {
 			normalized,
 		),
 		QUERY_EMBEDDING_TTL_SECONDS,
-		() => embedDocument(normalized),
+		() => embedValue(withPrefix("query", normalized)),
 	);
 }
 
@@ -58,7 +77,9 @@ export async function embedBatch(
 	const results: number[][] = [];
 
 	for (let i = 0; i < texts.length; i += chunkSize) {
-		const chunk = texts.slice(i, i + chunkSize).map((t) => t.slice(0, 2048));
+		const chunk = texts
+			.slice(i, i + chunkSize)
+			.map((t) => withPrefix("document", t));
 		const { embeddings } = await embedMany({
 			model,
 			values: chunk,

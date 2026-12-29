@@ -44,8 +44,7 @@ BEGIN
 END $$;
 CREATE INDEX IF NOT EXISTS idx_articles_category ON news_articles(category);
 CREATE INDEX IF NOT EXISTS idx_articles_company ON news_articles(company);
-CREATE INDEX IF NOT EXISTS idx_articles_embedding ON news_articles
-  USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
+-- idx_articles_embedding: created below, after the embedding model migration.
 
 -- Source feeds management
 CREATE TABLE IF NOT EXISTS source_feeds (
@@ -85,8 +84,6 @@ CREATE TABLE IF NOT EXISTS ai_analyses (
 );
 
 CREATE INDEX IF NOT EXISTS idx_analyses_topic ON ai_analyses(topic_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_analyses_embedding ON ai_analyses
-  USING ivfflat (embedding vector_cosine_ops) WITH (lists = 50);
 
 -- Accumulated knowledge/insights (learned over time)
 CREATE TABLE IF NOT EXISTS knowledge_insights (
@@ -100,8 +97,39 @@ CREATE TABLE IF NOT EXISTS knowledge_insights (
 );
 
 CREATE INDEX IF NOT EXISTS idx_insights_topic ON knowledge_insights(topic);
+
+-- Embedding model swap (2026-12-29): Gemini -> embeddinggemma. Both have 768 dims
+-- but different vector spaces, so old and new vectors must never share a column.
+-- The old column is kept as embedding_gemini and `embedding` starts empty; the
+-- runEmbeddingsBackfill runner refills it. The ivfflat index marks a table that
+-- still has Gemini vectors: once it is gone the block does nothing.
+-- Rollback, per table: DROP INDEX <idx>; ALTER TABLE <t> DROP COLUMN embedding;
+-- ALTER TABLE <t> RENAME COLUMN embedding_gemini TO embedding; then deploy the
+-- previous image, which recreates the ivfflat index.
+DO $$
+DECLARE
+    item RECORD;
+BEGIN
+    FOR item IN
+        SELECT tablename, indexname FROM pg_indexes
+        WHERE schemaname = current_schema()
+          AND indexname IN ('idx_articles_embedding', 'idx_analyses_embedding', 'idx_insights_embedding')
+          AND indexdef LIKE '%USING ivfflat%'
+    LOOP
+        EXECUTE format('DROP INDEX %I', item.indexname);
+        EXECUTE format('ALTER TABLE %I RENAME COLUMN embedding TO embedding_gemini', item.tablename);
+        EXECUTE format('ALTER TABLE %I ADD COLUMN embedding vector(768)', item.tablename);
+    END LOOP;
+END $$;
+
+-- hnsw, not ivfflat: ivfflat picks its lists from the rows present at creation,
+-- so an index created on an empty column has useless centroids forever.
+CREATE INDEX IF NOT EXISTS idx_articles_embedding ON news_articles
+  USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX IF NOT EXISTS idx_analyses_embedding ON ai_analyses
+  USING hnsw (embedding vector_cosine_ops);
 CREATE INDEX IF NOT EXISTS idx_insights_embedding ON knowledge_insights
-  USING ivfflat (embedding vector_cosine_ops) WITH (lists = 50);
+  USING hnsw (embedding vector_cosine_ops);
 
 -- Financial opportunities detected from news
 CREATE TABLE IF NOT EXISTS financial_opportunities (

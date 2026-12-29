@@ -62,6 +62,19 @@ describe("searchArticles", () => {
 		expect(cacheSet).toHaveBeenCalled();
 	});
 
+	it("uses keywords when no stored vector matches", async () => {
+		searchSimilarArticles.mockResolvedValueOnce([]);
+		cacheGet.mockResolvedValueOnce(null);
+		query.mockResolvedValueOnce({ rows: [row] });
+
+		const result = await searchArticles("inteligência artificial", {
+			limit: 5,
+		});
+
+		expect(result.mode).toBe("keyword");
+		expect(result.items).toHaveLength(1);
+	});
+
 	it("does not scan the table when the query has no usable word", async () => {
 		searchSimilarArticles.mockRejectedValueOnce(new Error("cooldown"));
 

@@ -92,7 +92,7 @@ export const config = {
 			),
 		),
 		model: optional("OLLAMA_MODEL", "cloud/auto"),
-		embeddingModel: optional("OLLAMA_EMBEDDING_MODEL", "nomic-embed-text"),
+		embeddingModel: optional("OLLAMA_EMBEDDING_MODEL", "local/embeddinggemma"),
 		// Endpoint de embeddings; vazio usa o mesmo LiteLLM do chat.
 		embeddingBaseUrl: optional("OLLAMA_EMBEDDING_BASE_URL", ""),
 	},
@@ -126,7 +126,7 @@ export const config = {
 	},
 	telegram: {
 		similarThreshold: parseFloat(
-			optional("TELEGRAM_SIMILAR_THRESHOLD", "0.82"),
+			optional("TELEGRAM_SIMILAR_THRESHOLD", "0.73"),
 		),
 		similarInterval: optional("TELEGRAM_SIMILAR_INTERVAL", "24 hours"),
 	},
@@ -156,9 +156,9 @@ export const config = {
 			optional("INGESTION_EMBED_TRUNCATE_CHARS", "2000"),
 			10,
 		),
-		// Gemini's free embedding tier allows 1000 requests/day and each chunk is
-		// one request. 50 turns ~1400 articles/day into ~30 requests instead of 1400.
-		embedBatchSize: parseInt(optional("INGESTION_EMBED_BATCH_SIZE", "50"), 10),
+		// The local model takes about 1 s per article on one CPU: a chunk must fit
+		// well inside EMBEDDING_TIMEOUT_MS.
+		embedBatchSize: parseInt(optional("INGESTION_EMBED_BATCH_SIZE", "10"), 10),
 		// Análises (tema + relevância) simultâneas no ingest; o resto espera na fila.
 		analysisConcurrency: parseInt(
 			optional("INGESTION_ANALYSIS_CONCURRENCY", "4"),
@@ -170,7 +170,7 @@ export const config = {
 		),
 		// Embedding cosine at which two articles are the same story. Near
 		// duplicates are kept and grouped, never dropped.
-		storyMatchThreshold: parseFloat(optional("STORY_MATCH_THRESHOLD", "0.82")),
+		storyMatchThreshold: parseFloat(optional("STORY_MATCH_THRESHOLD", "0.73")),
 		storyWindowHours: parseInt(optional("STORY_WINDOW_HOURS", "72"), 10),
 		// Articles whose feed carries no image get one og:image lookup, capped per run.
 		ogImageMaxPerRun: parseInt(optional("INGESTION_OG_IMAGE_MAX", "150"), 10),
@@ -180,6 +180,22 @@ export const config = {
 			optional("INGESTION_JOB_TIMEOUT_MS", String(25 * 60 * 1_000)),
 			10,
 		),
+	},
+
+	/**
+	 * Cosine cut-offs, measured for embeddinggemma against the Gemini vectors it
+	 * replaced (200 articles, Dec 2026). They belong to the model: changing
+	 * EMBEDDING_MODEL means measuring them again.
+	 */
+	similarity: {
+		/** Short search text against an article or insight. */
+		search: parseFloat(optional("SIMILARITY_SEARCH", "0.25")),
+		/** A headline against published fact-checks. */
+		factCheck: parseFloat(optional("SIMILARITY_FACT_CHECK", "0.45")),
+		/** Article against article: "read also". */
+		related: parseFloat(optional("SIMILARITY_RELATED", "0.35")),
+		/** Article against article: stored relation. */
+		relation: parseFloat(optional("SIMILARITY_RELATION", "0.40")),
 	},
 
 	rag: {

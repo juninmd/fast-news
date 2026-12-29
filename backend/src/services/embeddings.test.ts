@@ -6,7 +6,10 @@ vi.mock("ai", () => ({ embed, embedMany }));
 const getEmbeddingModel = vi.fn();
 vi.mock("./aiProvider.js", () => ({ getEmbeddingModel }));
 vi.mock("../config/env.js", () => ({
-	config: { ai: { embeddingTimeoutMs: 45_000 } },
+	config: {
+		ai: { embeddingTimeoutMs: 45_000, embeddingModel: "" },
+		ollama: { embeddingModel: "local/embeddinggemma" },
+	},
 }));
 
 const { embedBatch, embedDocument } = await import("./embeddings.js");
@@ -48,6 +51,20 @@ describe("embedDocument", () => {
 		expect(embed).toHaveBeenCalledWith(
 			expect.objectContaining({ abortSignal: controller.signal }),
 		);
+	});
+});
+
+describe("task prefixes of embeddinggemma", () => {
+	it("marks stored text as document and cuts it", async () => {
+		embedMany.mockImplementation(({ values }: { values: string[] }) =>
+			Promise.resolve({ embeddings: values.map(() => [0.1]) }),
+		);
+
+		await embedBatch(["x".repeat(900)]);
+
+		expect(embedMany.mock.calls[0]?.[0].values).toEqual([
+			`title: none | text: ${"x".repeat(400)}`,
+		]);
 	});
 });
 

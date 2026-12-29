@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { config } from "../config/env.js";
 import { query } from "../database/client.js";
 import { searchVectors } from "../database/vectorStore.js";
 import { embedQuery } from "./embeddings.js";
@@ -77,7 +78,7 @@ async function findRelatedFactChecks(title: string): Promise<string> {
 		const embedding = await embedQuery(title);
 		const results = await searchVectors(embedding, 3, {
 			category: "fact_check",
-			minSimilarity: 0.6,
+			minSimilarity: config.similarity.factCheck,
 		});
 		if (!results.length) return "";
 		const snippets = results
