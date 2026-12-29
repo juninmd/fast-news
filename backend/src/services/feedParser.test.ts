@@ -112,12 +112,11 @@ describe("fetchFeedXml (conditional GET)", () => {
 			etag: '"abc"',
 			lastModified: "Sat, 24 Oct 2026 10:00:00 GMT",
 		});
-		const headers = fetchMock.mock.calls[0]?.[1]?.headers as Record<
-			string,
-			string
-		>;
-		expect(headers["If-None-Match"]).toBe('"abc"');
-		expect(headers["If-Modified-Since"]).toBe("Sat, 24 Oct 2026 10:00:00 GMT");
+		const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+		expect(headers.get("If-None-Match")).toBe('"abc"');
+		expect(headers.get("If-Modified-Since")).toBe(
+			"Sat, 24 Oct 2026 10:00:00 GMT",
+		);
 	});
 
 	it("returns the body with the new validators on 200", async () => {
