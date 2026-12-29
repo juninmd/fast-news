@@ -156,9 +156,9 @@ export const config = {
 			optional("INGESTION_EMBED_TRUNCATE_CHARS", "2000"),
 			10,
 		),
-		// The local model takes about 1 s per article on one CPU: a chunk must fit
-		// well inside EMBEDDING_TIMEOUT_MS.
-		embedBatchSize: parseInt(optional("INGESTION_EMBED_BATCH_SIZE", "10"), 10),
+		// The local model takes about 1 s per article on one CPU and serves requests in
+		// order: with chunks of 10, a user's search waited up to 20 s behind them.
+		embedBatchSize: parseInt(optional("INGESTION_EMBED_BATCH_SIZE", "1"), 10),
 		// Análises (tema + relevância) simultâneas no ingest; o resto espera na fila.
 		analysisConcurrency: parseInt(
 			optional("INGESTION_ANALYSIS_CONCURRENCY", "4"),
@@ -185,7 +185,8 @@ export const config = {
 	/**
 	 * Cosine cut-offs, measured for embeddinggemma against the Gemini vectors it
 	 * replaced (200 articles, Dec 2026). They belong to the model: changing
-	 * EMBEDDING_MODEL means measuring them again.
+	 * EMBEDDING_MODEL means measuring them again. The article cut-offs were raised after
+	 * reading production pairs: below 0.5 many shared only the broad subject.
 	 */
 	similarity: {
 		/** Short search text against an article or insight. */
@@ -193,9 +194,9 @@ export const config = {
 		/** A headline against published fact-checks. */
 		factCheck: parseFloat(optional("SIMILARITY_FACT_CHECK", "0.45")),
 		/** Article against article: "read also". */
-		related: parseFloat(optional("SIMILARITY_RELATED", "0.35")),
+		related: parseFloat(optional("SIMILARITY_RELATED", "0.45")),
 		/** Article against article: stored relation. */
-		relation: parseFloat(optional("SIMILARITY_RELATION", "0.40")),
+		relation: parseFloat(optional("SIMILARITY_RELATION", "0.52")),
 	},
 
 	rag: {
