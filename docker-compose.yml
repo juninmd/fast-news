@@ -68,8 +68,8 @@ services:
       sh -c "
         echo 'Pulling llama3.2...' &&
         curl -s http://ollama:11434/api/pull -d '{\"name\":\"llama3.2\"}' &&
-        echo 'Pulling nomic-embed-text...' &&
-        curl -s http://ollama:11434/api/pull -d '{\"name\":\"nomic-embed-text\"}' &&
+        echo 'Pulling embeddinggemma:300m...' &&
+        curl -s http://ollama:11434/api/pull -d '{\"name\":\"embeddinggemma:300m\"}' &&
         echo 'Models ready!'
       "
     restart: "no"
@@ -89,7 +89,7 @@ services:
       REDIS_URL: redis://redis:6379
       OLLAMA_BASE_URL: http://ollama:11434/v1
       OLLAMA_MODEL: llama3.2
-      OLLAMA_EMBEDDING_MODEL: nomic-embed-text
+      OLLAMA_EMBEDDING_MODEL: embeddinggemma:300m
     depends_on:
       postgres:
         condition: service_healthy

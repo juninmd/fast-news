@@ -31,17 +31,18 @@ export async function searchArticles(
 			daysBack,
 			options.limit,
 		);
-		return { mode: "semantic", items };
+		// Empty also happens while stored vectors are being recomputed.
+		if (items.length > 0) return { mode: "semantic", items };
 	} catch (error) {
 		console.warn(
 			`[articleSearch] busca semântica indisponível, usando palavras-chave: ${(error as Error).message}`,
 		);
-		const items = await searchArticlesByKeyword(queryText, {
-			limit: options.limit,
-			daysBack,
-		});
-		return { mode: "keyword", items };
 	}
+	const items = await searchArticlesByKeyword(queryText, {
+		limit: options.limit,
+		daysBack,
+	});
+	return { mode: "keyword", items };
 }
 
 /**

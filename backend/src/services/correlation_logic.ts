@@ -12,7 +12,7 @@ import { pickStoryMatch, type StoryCandidate } from "./storyMatch.js";
 // near-duplicate coverage of the same story crossed it. STORY_MERGE_THRESHOLD
 // is configurable (STORY_MATCH_THRESHOLD) since it drives story clustering,
 // not just a "related" edge.
-export const SIMILARITY_THRESHOLD = 0.62;
+export const SIMILARITY_THRESHOLD = config.similarity.relation;
 
 const StorySchema = z.object({
 	title: z

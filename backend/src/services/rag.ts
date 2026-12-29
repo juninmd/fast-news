@@ -39,7 +39,7 @@ export async function searchSimilarArticles(
 	const embedding = await embedQuery(queryText);
 	const results = await searchVectors(embedding, limit, {
 		daysBack,
-		minSimilarity: 0.55,
+		minSimilarity: config.similarity.search,
 	});
 
 	const mapped: ArticleResult[] = results.map((r) => ({
@@ -67,7 +67,11 @@ export async function searchSimilarInsights(
 	if (cached) return cached;
 
 	const embedding = await embedQuery(queryText);
-	const results = await searchInsights(embedding, limit, 0.55);
+	const results = await searchInsights(
+		embedding,
+		limit,
+		config.similarity.search,
+	);
 
 	await cacheSet(cacheKey, results, 1800);
 	return results;

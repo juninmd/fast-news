@@ -216,7 +216,7 @@ export async function searchVectors(
 	},
 ): Promise<VectorSearchResult[]> {
 	const provider = config.vectorStore;
-	const minSim = options?.minSimilarity ?? 0.55;
+	const minSim = options?.minSimilarity ?? config.similarity.search;
 
 	if (provider === "qdrant") {
 		try {
@@ -294,7 +294,7 @@ async function searchPgvector(
 ): Promise<VectorSearchResult[]> {
 	const vectorString = `[${embedding.join(",")}]`;
 	const days = options?.daysBack ?? 30;
-	const minSim = options?.minSimilarity ?? 0.55;
+	const minSim = options?.minSimilarity ?? config.similarity.search;
 	const category = options?.category;
 
 	let sql = `
@@ -614,7 +614,7 @@ async function upsertInsightPgvector(
 export async function searchInsights(
 	embedding: number[],
 	limit: number,
-	minSimilarity = 0.55,
+	minSimilarity = config.similarity.search,
 ): Promise<InsightSearchResult[]> {
 	const provider = config.vectorStore;
 

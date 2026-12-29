@@ -10,7 +10,12 @@ import {
 } from "./articleMedia.js";
 import { invalidateArticleCaches } from "./cache.js";
 import { assignArticleToStory, buildArticleRelations } from "./correlation.js";
-import { embedBatch, vectorToSQL } from "./embeddings.js";
+import {
+	backfillArticleEmbeddings,
+	embeddingText,
+	embedInBatches,
+} from "./embeddingBackfill.js";
+import { vectorToSQL } from "./embeddings.js";
 import {
 	type Engagement,
 	fetchRedditEngagement,
@@ -147,20 +152,6 @@ async function fetchFeed(source: {
 	}
 }
 
-/**
- * Texto do embedding: título + início do conteúdo, sem HTML nem URLs. Antes
- * um LLM resumia cada artigo só para isto (uma chamada por artigo); o mesmo
- * texto cru já era o que o backfill de embeddings usava.
- */
-export function embeddingText(title: string, content: string): string {
-	const clean = content
-		.replace(/<\/?[^>]+(>|$)/g, " ")
-		.replace(/https?:\/\/\S+/g, " ")
-		.replace(/\s+/g, " ")
-		.trim();
-	return `${title}. ${clean}`.slice(0, 1000);
-}
-
 type PreparedArticle = {
 	article: RawArticle;
 	textToEmbed: string;
@@ -190,31 +181,6 @@ async function prepareArticle(
 	const themeCategory = null;
 
 	return { article, textToEmbed, themeCategory };
-}
-
-/**
- * One embed call per chunk instead of one per article. The Gemini free tier
- * allows 1000 embedding requests/day and ingestion stores ~1400 articles/day,
- * so per-article calls exhausted the quota and put the only deployment in
- * cooldown. A failed chunk loses its vectors, not the whole run.
- */
-async function embedInBatches(texts: string[]): Promise<(number[] | null)[]> {
-	const out: (number[] | null)[] = [];
-	const size = Math.max(1, config.ingestion.embedBatchSize);
-	for (let i = 0; i < texts.length; i += size) {
-		const chunk = texts.slice(i, i + size);
-		try {
-			const vectors = await embedBatch(chunk, chunk.length);
-			for (const vector of vectors) out.push(vector ?? null);
-		} catch (e) {
-			console.warn(
-				"[ingestion] batch embed failed, storing without vectors:",
-				(e as Error).message.slice(0, 80),
-			);
-			for (let k = 0; k < chunk.length; k++) out.push(null);
-		}
-	}
-	return out;
 }
 
 async function updateEngagement(id: string, e: Engagement): Promise<void> {
@@ -453,43 +419,12 @@ async function backfillMissing(ollamaUp: boolean): Promise<void> {
 	const limit = config.ingestion.backfillBatch;
 
 	if (ollamaUp) {
-		const rows = await query<{
-			id: string;
-			title: string;
-			content: string | null;
-		}>(
-			`SELECT id, title, content FROM news_articles
-       WHERE embedding IS NULL AND created_at > NOW() - INTERVAL '3 days'
-       ORDER BY created_at DESC LIMIT $1`,
-			[limit],
-		);
-		if (rows.rows.length > 0) {
-			const texts = rows.rows.map((r) =>
-				`${r.title}. ${(r.content ?? "").replace(/<\/?[^>]+(>|$)/g, " ")}`
-					.replace(/\s+/g, " ")
-					.slice(0, 1000),
-			);
-			const vectors = await embedInBatches(texts);
-			let done = 0;
-			for (let i = 0; i < rows.rows.length; i++) {
-				const vector = vectors[i];
-				const row = rows.rows[i];
-				if (!vector || !row) continue;
-				await query("UPDATE news_articles SET embedding = $1 WHERE id = $2", [
-					vectorToSQL(vector),
-					row.id,
-				]);
-				// Re-link only articles still outside a story, so no story is built twice.
-				await assignArticleToStory(row.id).catch(() => undefined);
-				runBackground("buildArticleRelations", () =>
-					buildArticleRelations(row.id),
-				);
-				done++;
-			}
-			console.log(
-				`[ingestion] backfilled ${done}/${rows.rows.length} embeddings`,
-			);
-		}
+		const { done, tried } = await backfillArticleEmbeddings({
+			limit,
+			days: 3,
+		});
+		if (tried > 0)
+			console.log(`[ingestion] backfilled ${done}/${tried} embeddings`);
 	}
 
 	// Keyword classification only: cheap, no model, safe to run on every pass.

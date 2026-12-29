@@ -1,4 +1,5 @@
 import { generateText } from "ai";
+import { config } from "../config/env.js";
 import { query } from "../database/client.js";
 import { getArticleEmbedding, searchVectors } from "../database/vectorStore.js";
 import { getFastModel } from "./aiProvider.js";
@@ -96,7 +97,7 @@ export async function fetchRelatedArticles(
 		if (embedding) {
 			const results = await searchVectors(embedding, limit + 1, {
 				daysBack: 3,
-				minSimilarity: 0.55,
+				minSimilarity: config.similarity.related,
 			});
 
 			// Filter out the original article itself
