@@ -1,0 +1,51 @@
+{
+	"name": "O Fio — o jornal do Fast News",
+	"short_name": "O Fio",
+	"description": "Cada edição do fast-news vira um artigo para reler quando quiser.",
+	"lang": "pt-BR",
+	"id": "./",
+	"start_url": "./ultima?source=pwa",
+	"scope": "./",
+	"display": "standalone",
+	"background_color": "#0f0f0f",
+	"theme_color": "#0f0f0f",
+	"categories": ["news"],
+	"shortcuts": [
+		{
+			"name": "Última edição",
+			"url": "./ultima?source=shortcut",
+			"icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+		},
+		{
+			"name": "Arquivo",
+			"url": "./arquivo?source=shortcut",
+			"icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+		}
+	],
+	"icons": [
+		{
+			"src": "icons/icon-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "icons/icon-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "icons/icon-maskable-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
+		},
+		{
+			"src": "icon.svg",
+			"sizes": "any",
+			"type": "image/svg+xml",
+			"purpose": "any"
+		}
+	]
+}
